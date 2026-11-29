@@ -168,13 +168,19 @@ function farHills(
 ): FieldSample {
   const ridge = farRidge(x, aspect);
   if (y < ridge) return base;
-  const tint = lerpRgb([22, 26, 62], skyColour(0.95), 0.12);
+  const tint = lerpRgb([44, 48, 104], skyColour(0.95), 0.25);
   const leaf = valueNoise(x * aspect * 50, y * 70, 6);
   let sample = over(
     base,
-    0.1 + 0.06 * leaf,
+    0.26 + 0.1 * leaf,
     [tint[0] * (0.8 + 0.4 * leaf), tint[1] * (0.8 + 0.4 * leaf), tint[2]],
     clamp01((y - ridge) / 0.006 + 0.4),
+  );
+  // A thin rim of light along the ridge top, so the hills read against the sky.
+  sample = glow(
+    sample,
+    Math.exp(-(((y - ridge) / 0.006) ** 2)) * 0.45,
+    lerpRgb([140, 120, 190], [110, 120, 190], night.depth),
   );
   // A few tiny far-off lights along the ridge.
   for (const fx of [0.33, 0.47, 0.58, 0.7]) {
@@ -212,8 +218,8 @@ function nearGround(
   );
   return over(
     base,
-    0.04 + 0.07 * grass + 0.05 * blade * (1 - clamp01((y - edge) * 5)),
-    [8 + 10 * grass, 10 + 12 * grass, 30 + 16 * grass],
+    0.12 + 0.1 * grass + 0.08 * blade * (1 - clamp01((y - edge) * 5)),
+    [18 + 14 * grass, 22 + 16 * grass, 52 + 22 * grass],
     clamp01((y - edge) / 0.006 + 0.4),
   );
 }
@@ -237,8 +243,8 @@ function tree(
   const needle = valueNoise(x * aspect * 120, y * 120, 5);
   return over(
     base,
-    0.16 + 0.12 * needle,
-    [8 + 10 * needle, 14 + 12 * needle, 30 + 16 * needle],
+    0.26 + 0.14 * needle,
+    [14 + 12 * needle, 24 + 14 * needle, 48 + 18 * needle],
     cover,
   );
 }
@@ -281,8 +287,8 @@ function houseBody(
   if (y >= wallTop && y <= h.base) {
     out = over(
       out,
-      0.5 + 0.1 * grain + 0.06 * Math.sin(y * 420),
-      [74 + 16 * grain, 68 + 14 * grain, 138 + 20 * grain],
+      0.68 + 0.1 * grain + 0.06 * Math.sin(y * 420),
+      [100 + 18 * grain, 92 + 16 * grain, 168 + 20 * grain],
       edge,
     );
   }
@@ -294,11 +300,11 @@ function houseBody(
       y < wallTop + 0.01 &&
       Math.abs(dx) < bodyW / 2 + 0.25 * s
     ) {
-      out = over(out, 0.4, [52, 46, 104], 1);
+      out = over(out, 0.56, [78, 68, 138], 1);
     }
     const cx = dx - 0.9 * s;
     if (y >= roofTop - 1.1 * s && y < roofTop && Math.abs(cx) < 0.28 * s) {
-      out = over(out, 0.44, [58, 52, 112], 1);
+      out = over(out, 0.6, [86, 76, 146], 1);
     }
   } else {
     const rise = 1.5 * s;
@@ -307,8 +313,8 @@ function houseBody(
     if (y < wallTop + 0.006 && wallTop - y < limit) {
       out = over(
         out,
-        0.4 + 0.08 * grain + 0.3 * clamp01(1 - (wallTop - y) * 90),
-        [56, 48, 108],
+        0.56 + 0.08 * grain + 0.3 * clamp01(1 - (wallTop - y) * 90),
+        [82, 72, 142],
         1,
       );
     }

@@ -1979,3 +1979,9 @@
 - Verified: typecheck, lint, vitest (534), format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px and 1100px (~15s, night): no horizontal overflow, no console errors; the stars read better. The L322 box stays unchecked: the houses are still dark silhouettes at phone width and the ridge lights are barely visible.
 - Next: L322 pass 3 — lift the house walls and ridge so they read at 320px, check the shooting-star moment and reduced-motion still, then tick the box if it meets the craft bar.
 - Blockers: none. Today's target was 5 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run (a piece spans several runs), so this run did one pass on L322 only.
+
+## 2026-11-29 — L322: Two windows at night (pass 3, finished)
+- Changed: the house walls, roofs, ground, pines and the distant ridge are lifted so they read against the sky at phone width, and the ridge has a thin rim of light. With the earlier passes (dusk-to-night sky, nebula, stars, lit windows with a plant and lamp, smoke, far lights, the slow shooting star and sparkles, reduced-motion still) the piece meets the craft bar, so the L322 box is ticked.
+- Verified: typecheck, lint, vitest, format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px and 1100px at ~6s, ~15s and ~20s (star mid-sky): no horizontal overflow, no console errors; houses and ridge now read clearly.
+- Next: L323 three.js piece: Two stars in orbit.
+- Blockers: none. Today's target was 3 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run, so this run did one task only.
