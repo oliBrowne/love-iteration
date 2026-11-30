@@ -1985,3 +1985,9 @@
 - Verified: typecheck, lint, vitest, format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px and 1100px at ~6s, ~15s and ~20s (star mid-sky): no horizontal overflow, no console errors; houses and ridge now read clearly.
 - Next: L323 three.js piece: Two stars in orbit.
 - Blockers: none. Today's target was 3 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run, so this run did one task only.
+
+## 2026-11-30 — L323: Two stars in orbit
+- Changed: a new three.js piece, "Two stars in orbit" (`src/pieces/orbit/`, registered as `two-stars`). A 36s loop: drift (a wide lazy orbit), approach (the stars draw closer and swing faster), flare (a bloom, spiked light, a shock ring and a spray of sparks as they pass closest, the sky warming), settle (back to a wide orbit, seamless). Layers: gradient sky, twinkling far stars, slow nebula clouds, circling dust, soft fading trails for each star, a gold and a blue star with halo, spikes and core that grow when nearer. The camera pushes in toward the flare and leans a little toward the pointer or finger. Reduced motion holds the moment just before the flare peak; no WebGL shows the shared still.
+- Verified: typecheck, lint, vitest (541), format:check, build, roadmap check/tests; new unit tests for the loop seam, the orbit speeding up when close, trails, sparks, ring and dust. Looked at the real build in Chromium (software WebGL) at 320px and 1100px at ~8s, ~16s, ~20s, ~27s and with reduced motion: no horizontal overflow, no console errors.
+- Next: L324 ASCII piece: Rain on the window.
+- Blockers: none. Today's target was 9 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run, so this run did one task only.

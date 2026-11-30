@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import { Lanterns } from '../pieces/lanterns/Lanterns';
+import { Orbit } from '../pieces/orbit/Orbit';
 import { PaperBoat } from '../pieces/paper-boat/PaperBoat';
 import { TwoWindows } from '../pieces/two-windows/TwoWindows';
 
@@ -42,6 +43,13 @@ export const pieces: readonly Piece[] = [
     medium: 'ascii',
     caption: 'Far apart, one sky. Wait for the shooting star.',
     component: TwoWindows,
+  },
+  {
+    id: 'two-stars',
+    title: 'Two stars in orbit',
+    medium: 'three',
+    caption: 'Two small lights, circling closer. Lean toward them.',
+    component: Orbit,
   },
 ];
 
