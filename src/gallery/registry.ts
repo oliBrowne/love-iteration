@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import { Lanterns } from '../pieces/lanterns/Lanterns';
 import { Orbit } from '../pieces/orbit/Orbit';
 import { PaperBoat } from '../pieces/paper-boat/PaperBoat';
+import { RainWindow } from '../pieces/rain-window/RainWindow';
 import { TwoWindows } from '../pieces/two-windows/TwoWindows';
 
 export type PieceMedium = 'ascii' | 'three';
@@ -50,6 +51,13 @@ export const pieces: readonly Piece[] = [
     medium: 'three',
     caption: 'Two small lights, circling closer. Lean toward them.',
     component: Orbit,
+  },
+  {
+    id: 'rain-window',
+    title: 'Rain on the window',
+    medium: 'ascii',
+    caption: 'The street blurs. Wait for the fog, and a small heart.',
+    component: RainWindow,
   },
 ];
 
