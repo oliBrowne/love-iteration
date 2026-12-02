@@ -1997,3 +1997,9 @@
 - Verified: typecheck, lint, vitest, format:check, build, roadmap check/tests; new unit tests for the timeline, loop seam, lightning, fog/heart and field output. Looked at the real build in Chromium at 320px and 1100px at several times and with reduced motion: no horizontal overflow, no console errors. The L324 box stays unchecked: the mug and steam are too faint, the running drops' trails could be longer and more varied, and the phone view is a tall narrow crop that still looks sparse near the top.
 - Next: L324 pass 2 — make the mug and steam read clearly, longer drop trails that merge, a few taps of rain hitting the glass, a warmer lit sill, check the lightning moment and the 320px composition, then tick the box if it meets the craft bar.
 - Blockers: none. Today's target was 9 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run (a piece spans several runs), so this run did one pass on L324 only.
+
+## 2026-12-02 — L324: Rain on the window (pass 2 of several)
+- Changed: the mug is larger and brighter with a warm pool of light on the sill, the steam is wider and clearly visible, running drops leave longer, brighter trails, and fresh drops tap the glass with a small spreading ring during the downpour.
+- Verified: typecheck, lint, vitest (550), format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px and 1100px at ~6s, ~13s and ~18s: no horizontal overflow, no console errors; the mug and steam now read. The L324 box stays unchecked: the top third is still sparse at phone width and the lightning/fog moments were not re-checked closely.
+- Next: L324 pass 3 — fill the upper glass (more beads and a few drops merging), check the lightning flash and the heart moment at 320px, then tick the box if it meets the craft bar.
+- Blockers: none. Today's target was 4 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run (a piece spans several runs), so this run did one pass on L324 only.

@@ -217,7 +217,7 @@ function runners(base: FieldSample, px: number, py: number): FieldSample {
     const x0 = ((i + 0.2 + 0.6 * hash2(i, 2, 21)) / columns) * frameWidth;
     if (Math.abs(px - x0) > 0.05) continue;
     const cycles = 3 + Math.floor(hash2(i, 3, 21) * 6);
-    const length = 0.22 + 0.2 * hash2(i, 4, 21);
+    const length = 0.34 + 0.3 * hash2(i, 4, 21);
     const p = (hash2(i, 5, 21) + cycles * u) % 1;
     const headY =
       -0.1 + (1.1 + length) * p + 0.012 * Math.sin(TAU * (p * 4 + i));
@@ -226,9 +226,9 @@ function runners(base: FieldSample, px: number, py: number): FieldSample {
     const dy = py - headY;
     if (dy < 0 && dy > -length) {
       const along = -dy / length;
-      const width = 0.01 + 0.005 * (1 - along);
+      const width = 0.012 + 0.008 * (1 - along);
       const line = clamp01(1 - Math.abs(dx) / width) * (1 - along) * alpha;
-      if (line > 0) out = add(out, line * 0.75, [170, 195, 235]);
+      if (line > 0) out = add(out, line * 0.9, [190, 212, 245]);
     }
     const radius = 0.028 + 0.012 * hash2(i, 6, 21);
     if (Math.hypot(dx, dy) < radius * 1.15 && alpha > 0.25) {
@@ -251,6 +251,24 @@ function falling(base: FieldSample, px: number, py: number): FieldSample {
   const across = Math.abs(px * lanes - lane - 0.5);
   if (across > 0.35) return base;
   return add(base, (1 - behind / 0.07) * 0.22, [170, 195, 240]);
+}
+
+/** Fresh drops landing on the glass: a quick bright splash that spreads into a ring. */
+function taps(base: FieldSample, px: number, py: number): FieldSample {
+  if (rain < 0.2) return base;
+  let out = base;
+  for (let i = 0; i < 9; i++) {
+    const cycles = 6 + Math.floor(hash2(i, 1, 51) * 5);
+    const age = ((hash2(i, 2, 51) + cycles * u) % 1) * 4;
+    if (age > 1) continue;
+    const cx = (0.08 + 0.84 * hash2(i, 3, 51)) * frameWidth;
+    const cy = 0.12 + 0.55 * hash2(i, 4, 51);
+    const d = Math.hypot(px - cx, py - cy);
+    const ringR = 0.012 + 0.04 * age;
+    const ring = Math.exp(-(((d - ringR) / 0.007) ** 2)) * (1 - age);
+    if (ring > 0.02) out = add(out, ring * 0.7 * rain, [225, 236, 255]);
+  }
+  return out;
 }
 
 function condensation(base: FieldSample, px: number, py: number): FieldSample {
@@ -288,29 +306,32 @@ function room(base: FieldSample, px: number, py: number): FieldSample {
     const grain = fbm(px * 4, py * 40, 3, 13);
     const lift = clamp01(1 - (py - SILL) / 0.02);
     out = over(out, 0.34 + 0.18 * grain + 0.3 * lift, [120, 80, 62], 1);
+    // Warm light from the mug pools on the wood.
+    const pool = Math.exp(-(((px - frameWidth * 0.78) / 0.26) ** 2));
+    out = add(out, pool * 0.35, [255, 190, 120]);
   }
   const mx = frameWidth * 0.78;
-  const top = 0.715;
+  const top = 0.69;
   const mugDx = px - mx;
-  if (Math.abs(mugDx) < 0.048 && py > top && py < SILL + 0.01) {
-    const roundness = Math.sqrt(1 - (mugDx / 0.048) ** 2);
+  if (Math.abs(mugDx) < 0.06 && py > top && py < SILL + 0.01) {
+    const roundness = Math.sqrt(1 - (mugDx / 0.06) ** 2);
     const tea = py < top + 0.014;
     out = tea
-      ? over(out, 0.3, [120, 74, 52], 1)
-      : over(out, 0.4 + 0.3 * roundness, [238, 216, 196], 1);
+      ? over(out, 0.4, [170, 100, 62], 1)
+      : over(out, 0.5 + 0.35 * roundness, [255, 226, 196], 1);
   }
-  const handle = Math.hypot(px - (mx + 0.052), py - 0.76);
-  if (handle < 0.024 && handle > 0.012)
-    out = over(out, 0.5, [226, 202, 184], 1);
+  const handle = Math.hypot(px - (mx + 0.066), py - 0.75);
+  if (handle < 0.028 && handle > 0.014)
+    out = over(out, 0.6, [255, 226, 196], 1);
   // Steam rises in a slow wave and thins out.
-  const rise = (top - py) / 0.3;
+  const rise = (top - py) / 0.4;
   if (rise > 0 && rise < 1) {
     const sx = mx + 0.02 * Math.sin(TAU * (py * 2.6 + 4 * u)) * (0.4 + rise);
-    const width = 0.012 + 0.03 * rise;
+    const width = 0.022 + 0.045 * rise;
     const cloud = 0.6 + 0.4 * valueNoise(py * 9, 3 * u * 4, 41);
     const density =
       clamp01(1 - Math.abs(px - sx) / width) * (1 - rise) ** 1.3 * cloud;
-    if (density > 0) out = add(out, density * 0.7, [236, 230, 240]);
+    if (density > 0) out = add(out, density * 1.1, [248, 242, 250]);
   }
   return out;
 }
@@ -322,6 +343,7 @@ export const rainField: Field = (x, y, t, aspect) => {
   let sample = street(px, py);
   sample = falling(sample, px, py);
   sample = condensation(sample, px, py);
+  sample = taps(sample, px, py);
   sample = beads(sample, px, py);
   sample = runners(sample, px, py);
   sample = room(sample, px, py);
