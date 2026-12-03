@@ -196,15 +196,36 @@ function lens(
   return add(sample, glint * 0.85, [255, 255, 255]);
 }
 
-function beads(base: FieldSample, px: number, py: number): FieldSample {
-  const size = 0.075;
+/** One grid of resting drops. Larger drops keep a small one just below, about to join them. */
+function beadLayer(
+  base: FieldSample,
+  px: number,
+  py: number,
+  size: number,
+  skip: number,
+  radiusMin: number,
+  radiusVar: number,
+  seed: number,
+): FieldSample {
   const ix = Math.floor(px / size);
   const iy = Math.floor(py / size);
-  if (hash2(ix, iy, 6) > 0.5) return base;
-  const cx = (ix + 0.28 + 0.44 * hash2(ix, iy, 7)) * size;
-  const cy = (iy + 0.28 + 0.44 * hash2(ix, iy, 8)) * size;
-  const radius = (0.02 + 0.016 * hash2(ix, iy, 9)) * (0.6 + 0.4 * rain);
-  return lens(base, px, py, cx, cy, radius);
+  if (hash2(ix, iy, seed) > skip) return base;
+  const cx = (ix + 0.28 + 0.44 * hash2(ix, iy, seed + 1)) * size;
+  const cy = (iy + 0.28 + 0.44 * hash2(ix, iy, seed + 2)) * size;
+  const grow = 0.6 + 0.4 * rain;
+  const radius = (radiusMin + radiusVar * hash2(ix, iy, seed + 3)) * grow;
+  let out = lens(base, px, py, cx, cy, radius);
+  if (radius > 0.026 && hash2(ix, iy, seed + 4) > 0.4) {
+    const small = radius * 0.55;
+    out = lens(out, px, py, cx + radius * 0.25, cy + radius * 1.5, small);
+  }
+  return out;
+}
+
+function beads(base: FieldSample, px: number, py: number): FieldSample {
+  // Many small drops everywhere, then fewer large ones, so the whole pane feels wet.
+  const small = beadLayer(base, px, py, 0.06, 0.5, 0.014, 0.014, 6);
+  return beadLayer(small, px, py, 0.13, 0.55, 0.03, 0.014, 61);
 }
 
 /** Drops that run down the glass at their own pace, each leaving a wet line behind it. */
@@ -275,24 +296,21 @@ function condensation(base: FieldSample, px: number, py: number): FieldSample {
   if (fog <= 0.005) return base;
   const noise = fbm(px * 3.4, py * 3.4, 3, 8);
   let amount = fog * clamp01(0.5 + 0.7 * py + 0.9 * (noise - 0.5));
-  if (heart > 0) {
-    // The wiped heart: a patch of clear glass, revealed from its point upward.
-    const size = 0.2;
-    const hx = (px - frameWidth * 0.5) / size;
-    const hy = -(py - 0.38) / size + 0.3;
-    const reveal = clamp01((-1 + 2.7 * heart - hy) / 0.2);
-    amount *= 1 - heartShape(hx, hy) * reveal;
-  }
-  const fogged = over(base, 0.5 + 0.12 * noise, FOG_COLOUR, amount * 0.9);
-  if (heart <= 0) return fogged;
-  // A thin bright ridge of water where the finger pushed the fog aside.
   const size = 0.2;
-  const edge = heartShape(
-    (px - frameWidth * 0.5) / size,
-    -(py - 0.38) / size + 0.3,
-  );
-  const ridge = edge > 0 && edge < 0.7 ? (0.7 - edge) * 0.5 * fog : 0;
-  return add(fogged, ridge, [240, 244, 255]);
+  const hx = (px - frameWidth * 0.5) / size;
+  const hy = -(py - 0.38) / size + 0.3;
+  const edge = heart > 0 ? heartShape(hx, hy) : 0;
+  // The wiped heart: a patch of clear glass, revealed from its point upward.
+  const reveal = clamp01((-1 + 2.7 * heart - hy) / 0.2);
+  const wiped = edge * reveal;
+  amount *= 1 - wiped;
+  let out = over(base, 0.5 + 0.12 * noise, FOG_COLOUR, amount * 0.9);
+  if (wiped <= 0) return out;
+  // A soft rose glow inside the heart, as if the street lights shine through it.
+  out = add(out, wiped * 0.55 * fog, [255, 150, 160]);
+  // A thin bright ridge of water where the finger pushed the fog aside.
+  const ridge = edge < 0.7 ? (0.7 - edge) * 1.8 * fog * reveal : 0;
+  return add(out, ridge, [244, 246, 255]);
 }
 
 /** The inside of the window: a dark frame, a wooden sill, a warm mug with a curl of steam. */

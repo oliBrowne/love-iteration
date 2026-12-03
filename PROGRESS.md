@@ -2003,3 +2003,9 @@
 - Verified: typecheck, lint, vitest (550), format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px and 1100px at ~6s, ~13s and ~18s: no horizontal overflow, no console errors; the mug and steam now read. The L324 box stays unchecked: the top third is still sparse at phone width and the lightning/fog moments were not re-checked closely.
 - Next: L324 pass 3 — fill the upper glass (more beads and a few drops merging), check the lightning flash and the heart moment at 320px, then tick the box if it meets the craft bar.
 - Blockers: none. Today's target was 4 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run (a piece spans several runs), so this run did one pass on L324 only.
+
+## 2026-12-03 — L324: Rain on the window (pass 3, finished)
+- Changed: the whole glass is now wet. Many small resting drops plus fewer large ones fill the upper pane, and larger drops keep a small one just below them, about to join. The wiped heart now glows soft rose with a brighter ridge, so it reads clearly at 320px and on desktop. With the earlier passes (blurred street, magnifying drops, runners with trails, rain taps, lightning, fog, mug and steam, reduced-motion still) the piece meets the craft bar, so the L324 box is ticked.
+- Verified: typecheck, lint, vitest, format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px and 1100px (drizzle, downpour) and the reduced-motion still: no horizontal overflow, no console errors. The lightning flash was not re-photographed this pass; it is covered by the timeline unit tests and was looked at in pass 1.
+- Next: L325 three.js piece: Tiny floating garden.
+- Blockers: none. Today's target was 3 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run, so this run did one task only.
