@@ -2009,3 +2009,9 @@
 - Verified: typecheck, lint, vitest, format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px and 1100px (drizzle, downpour) and the reduced-motion still: no horizontal overflow, no console errors. The lightning flash was not re-photographed this pass; it is covered by the timeline unit tests and was looked at in pass 1.
 - Next: L325 three.js piece: Tiny floating garden.
 - Blockers: none. Today's target was 3 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run, so this run did one task only.
+
+## 2026-12-04 — L325: Tiny floating garden
+- Changed: a new three.js piece, "Tiny floating garden" (`src/pieces/garden/`, registered as `floating-garden`). A 40s loop: dawn (a low-poly island turns slowly under a peach sky, buds closed), bloom (flowers open one by one, butterflies wander), breeze (a gust sways the tree, flowers and grass and shakes pink blossom loose), dusk (sky deepens, flowers close, a lantern post glows, stars, a moon and fireflies come out; seamless back to dawn). Layers: gradient sky with sun, moon and stars, drifting clouds, a rough-cut island with soil, rocks and roots, a pond, grass tufts, mushrooms, tree and flowers. Touch leans the island and a tap raises a small gust. Reduced motion holds the garden in full bloom; no WebGL shows the shared still.
+- Verified: typecheck, lint, vitest, format:check, build, roadmap check/tests; new unit tests for loop seam, sky, wind, flower opening, petals, fireflies and butterflies. Looked at the real build in Chromium at 320px and 1100px (~6s, 14s, 22s, 33s) and with reduced motion: no horizontal overflow, no console errors.
+- Next: L326 ASCII piece: Cat asleep on a letter.
+- Blockers: none. Today's target was 6 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run, so this run did one task only.

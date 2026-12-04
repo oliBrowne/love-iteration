@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import { Garden } from '../pieces/garden/Garden';
 import { Lanterns } from '../pieces/lanterns/Lanterns';
 import { Orbit } from '../pieces/orbit/Orbit';
 import { PaperBoat } from '../pieces/paper-boat/PaperBoat';
@@ -58,6 +59,14 @@ export const pieces: readonly Piece[] = [
     medium: 'ascii',
     caption: 'The street blurs. Wait for the fog, and a small heart.',
     component: RainWindow,
+  },
+  {
+    id: 'floating-garden',
+    title: 'Tiny floating garden',
+    medium: 'three',
+    caption:
+      'A small island, turning slowly. Touch it and the breeze picks up.',
+    component: Garden,
   },
 ];
 

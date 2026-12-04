@@ -366,7 +366,7 @@ The remaining sync and release tasks were dropped on 2026-11-13 when the project
 - [x] L322 ASCII piece: Two windows at night — Done when two lit windows far apart share one sky with a slow shooting star.
 - [x] L323 three.js piece: Two stars in orbit — Done when two small stars circle each other and leave soft trails.
 - [x] L324 ASCII piece: Rain on the window — Done when drops run down the glass at different speeds over a blurred street.
-- [ ] L325 three.js piece: Tiny floating garden — Done when a low-poly island with a tree and flowers turns slowly and sways.
+- [x] L325 three.js piece: Tiny floating garden — Done when a low-poly island with a tree and flowers turns slowly and sways.
 - [ ] L326 ASCII piece: Cat asleep on a letter — Done when a cat breathes, flicks an ear, and stretches now and then.
 - [ ] L327 three.js piece: Paper cranes — Done when folded cranes glide in a loose flock and scatter gently from a tap.
 - [ ] L328 ASCII piece: Tea for two — Done when steam curls from two cups and the curls briefly meet.
