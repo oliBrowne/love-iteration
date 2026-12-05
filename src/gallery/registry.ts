@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import { Garden } from '../pieces/garden/Garden';
+import { CatLetter } from '../pieces/cat-letter/CatLetter';
 import { Lanterns } from '../pieces/lanterns/Lanterns';
 import { Orbit } from '../pieces/orbit/Orbit';
 import { PaperBoat } from '../pieces/paper-boat/PaperBoat';
@@ -67,6 +68,13 @@ export const pieces: readonly Piece[] = [
     caption:
       'A small island, turning slowly. Touch it and the breeze picks up.',
     component: Garden,
+  },
+  {
+    id: 'cat-letter',
+    title: 'Cat asleep on a letter',
+    medium: 'ascii',
+    caption: 'A slow breath, a flick of an ear, and a long stretch.',
+    component: CatLetter,
   },
 ];
 

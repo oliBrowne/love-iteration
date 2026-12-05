@@ -2015,3 +2015,9 @@
 - Verified: typecheck, lint, vitest, format:check, build, roadmap check/tests; new unit tests for loop seam, sky, wind, flower opening, petals, fireflies and butterflies. Looked at the real build in Chromium at 320px and 1100px (~6s, 14s, 22s, 33s) and with reduced motion: no horizontal overflow, no console errors.
 - Next: L326 ASCII piece: Cat asleep on a letter.
 - Blockers: none. Today's target was 6 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run, so this run did one task only.
+
+## 2026-12-05 — L326: Cat asleep on a letter (pass 1 of several)
+- Changed: a new ASCII piece, "Cat asleep on a letter" (`src/pieces/cat-letter/`, registered as `cat-letter`). A 36s loop: doze (the cat breathes, dust drifts up through lamplight), ear (the far ear twitches twice, then the near one), stretch (front paws reach out, back arches), settle (curls up again, tail swishes). Layers: wood-grain desk with a lamp pool, a letter with rows of unreadable ink and a rose wax seal, a shaded striped ginger cat with shut eyes, a pencil, dust motes, vignette. Reduced motion holds the curled cat.
+- Verified: typecheck, lint, vitest, format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px and 1100px (~5s, 14s, 24s): no horizontal overflow, no console errors. The L326 box stays unchecked: the paper is a large flat mass that competes with the cat, the cat's head and ears are still soft, and the pencil is stair-stepped.
+- Next: L326 pass 2 — shrink and dim the paper, give the cat a clearer silhouette (head, ears, tail curl) and fur texture, add a window light patch and a few more small details, re-check 320px and the stretch, then tick the box if it meets the craft bar.
+- Blockers: none. Today's target was 12 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run (a piece spans several runs), so this run did one pass on L326 only.
