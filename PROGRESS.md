@@ -2021,3 +2021,9 @@
 - Verified: typecheck, lint, vitest, format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px and 1100px (~5s, 14s, 24s): no horizontal overflow, no console errors. The L326 box stays unchecked: the paper is a large flat mass that competes with the cat, the cat's head and ears are still soft, and the pencil is stair-stepped.
 - Next: L326 pass 2 — shrink and dim the paper, give the cat a clearer silhouette (head, ears, tail curl) and fur texture, add a window light patch and a few more small details, re-check 320px and the stretch, then tick the box if it meets the craft bar.
 - Blockers: none. Today's target was 12 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run (a piece spans several runs), so this run did one pass on L326 only.
+
+## 2026-12-06 — L326: Cat asleep on a letter (pass 2 of several)
+- Changed: the paper is smaller, dimmer and muted so it no longer competes with the cat. The cat is larger with a dark outline, taller ears, a bigger head, paws and tail. A slanted patch of cool window light with a frame cross now falls on the desk and drifts slightly.
+- Verified: typecheck, lint, vitest, format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px and 1100px (~5s, 15s, 24s): no horizontal overflow, no console errors. The L326 box stays unchecked: at 320px the head and ears are still faint, the window patch is subtle, and the fur texture and pencil still need work.
+- Next: L326 pass 3 — make the head and ears read clearly at 320px (lighter face, stronger ear contrast), smooth the pencil, add fur texture and a few more small details, then tick the box if it meets the craft bar.
+- Blockers: none. Today's target was 3 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run (a piece spans several runs), so this run did one pass on L326 only.
