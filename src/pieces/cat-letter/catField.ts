@@ -140,9 +140,16 @@ function letter(base: FieldSample, px: number, py: number): FieldSample {
   // A pencil lying across the front edge of the desk.
   const along = ((px + 0.28) * 0.46 - (py - 0.86) * 0.03) / 0.2125;
   const across = Math.abs((px + 0.28) * 0.03 + (py - 0.86) * 0.46) / 0.46;
-  if (along > 0 && along < 1 && across < 0.011) {
+  if (along > 0 && along < 1 && across < 0.017) {
     const tip = along < 0.1;
-    out = over(out, tip ? 0.42 : 0.78, tip ? [70, 60, 60] : [244, 200, 92], 1);
+    const band = along > 0.9;
+    const edgeShade = 1 - 0.35 * (across / 0.017) ** 2;
+    out = over(
+      out,
+      (tip ? 0.42 : band ? 0.8 : 0.85) * edgeShade,
+      tip ? [70, 60, 60] : band ? [210, 120, 130] : [244, 200, 92],
+      clamp01((0.017 - across) / 0.004),
+    );
   }
   return out;
 }
@@ -247,7 +254,7 @@ function cat(base: FieldSample, px: number, py: number): FieldSample {
   }
 
   // Head: round, with two ears and shut eyes.
-  const hr = 0.098;
+  const hr = 0.122;
   const head = ellipseCover(px - headX, py - headY, hr * 1.1, hr, 0.18);
   out = over(
     out,
@@ -261,16 +268,21 @@ function cat(base: FieldSample, px: number, py: number): FieldSample {
   ];
   for (const [ox, flick] of ears) {
     const ex = headX + ox + (ox > 0 ? -0.012 : 0.012) * flick;
-    const ey = headY - 0.1 + 0.018 * flick;
-    const half = clamp01((py - (ey - 0.03)) / 0.09);
-    const w = 0.042 * half;
+    const ey = headY - 0.125 + 0.02 * flick;
+    const half = clamp01((py - (ey - 0.03)) / 0.11);
+    const w = 0.055 * half;
     const c =
       clamp01((w - Math.abs(px - ex + 0.01 * flick * (1 - half))) / 0.01) *
-      (py > ey - 0.03 && py < headY - 0.04 ? 1 : 0);
+      (py > ey - 0.03 && py < headY - 0.05 ? 1 : 0);
+    const edge =
+      clamp01(
+        (w + 0.012 - Math.abs(px - ex + 0.01 * flick * (1 - half))) / 0.01,
+      ) * (py > ey - 0.042 && py < headY - 0.05 ? 1 : 0);
+    if (edge > 0) out = over(out, 0.1, [34, 20, 18], edge * 0.9);
     if (c > 0) {
       const inner = clamp01((w * 0.5 - Math.abs(px - ex)) / 0.01) * half;
-      out = over(out, 0.8, GINGER, c);
-      out = over(out, 0.7, [236, 150, 150], inner * 0.8);
+      out = over(out, 0.88, GINGER, c);
+      out = over(out, 0.85, [250, 176, 176], inner * 0.9);
     }
   }
   if (head > 0) {
@@ -282,15 +294,38 @@ function cat(base: FieldSample, px: number, py: number): FieldSample {
       mix(GINGER[1], CREAM[1], cheeks),
       mix(GINGER[2], CREAM[2], cheeks),
     ];
-    out = over(out, 0.5 + 0.38 * lit + 0.1 * fur, base, head);
+    const forehead = clamp01(1 - (py - headY + hr) / (hr * 0.8));
+    const bars = clamp01((valueNoise((px - headX) * 70, 3, 5) - 0.4) * 4);
+    const stripeHead =
+      forehead * bars * clamp01(1 - Math.abs(px - headX) / 0.09);
+    const face: Rgb = [
+      mix(base[0], STRIPE[0], stripeHead * 0.7),
+      mix(base[1], STRIPE[1], stripeHead * 0.7),
+      mix(base[2], STRIPE[2], stripeHead * 0.7),
+    ];
+    out = over(
+      out,
+      0.66 + 0.3 * lit + 0.1 * fur - 0.1 * stripeHead,
+      face,
+      head,
+    );
+    // Whiskers: faint pale lines fanning out from the muzzle.
+    for (const side of [-1, 1]) {
+      for (const k of [-1, 0, 1]) {
+        const wx = (px - headX) * side - 0.03;
+        const wy = py - (headY + 0.04 + k * 0.014 + wx * k * 0.25);
+        if (wx > 0 && wx < 0.1 && Math.abs(wy) < 0.0035)
+          out = over(out, 0.9, [255, 240, 220], 0.55 * (1 - wx / 0.1));
+      }
+    }
     // Shut eyes: two small downward curves, and a pink nose.
-    for (const ox of [-0.044, 0.044]) {
+    for (const ox of [-0.052, 0.052]) {
       const ex = px - (headX + ox);
       const ey = py - (headY + 0.004 + 0.004 * ex * ex * 200);
-      if (Math.abs(ex) < 0.02 && Math.abs(ey) < 0.007)
+      if (Math.abs(ex) < 0.026 && Math.abs(ey) < 0.009)
         out = over(out, 0.3, [70, 44, 40], 1);
     }
-    if (Math.hypot(px - headX, py - (headY + 0.034)) < 0.013)
+    if (Math.hypot(px - headX, py - (headY + 0.04)) < 0.017)
       out = over(out, 0.6, [240, 150, 150], 1);
   }
   // A warm rim of lamp light along the top of the back.

@@ -2027,3 +2027,9 @@
 - Verified: typecheck, lint, vitest, format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px and 1100px (~5s, 15s, 24s): no horizontal overflow, no console errors. The L326 box stays unchecked: at 320px the head and ears are still faint, the window patch is subtle, and the fur texture and pencil still need work.
 - Next: L326 pass 3 — make the head and ears read clearly at 320px (lighter face, stronger ear contrast), smooth the pencil, add fur texture and a few more small details, then tick the box if it meets the craft bar.
 - Blockers: none. Today's target was 3 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run (a piece spans several runs), so this run did one pass on L326 only.
+
+## 2026-12-07 — L326: Cat asleep on a letter (pass 3, finished)
+- Changed: the cat's head is larger with a lighter face, forehead stripes, whiskers, bigger shut eyes and a clearer nose. The ears are taller with a dark outline and pink inner so they read when they flick. The pencil is thicker and smooth, with a shaded body, a pink band and a dark tip. With the earlier passes (lamp-lit desk, window light, shaded striped cat, breathing, ear flicks, stretch, tail swish, dust motes, reduced-motion still) the piece meets the craft bar, so the L326 box is ticked.
+- Verified: typecheck, lint, vitest, format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px and 1100px (~5s, 15s, 24s): no horizontal overflow, no console errors. Reduced motion was not re-photographed this pass (unchanged still time, covered by unit tests).
+- Next: L327 three.js piece: Paper cranes.
+- Blockers: none. Today's target was 6 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run, so this run did one task only.
