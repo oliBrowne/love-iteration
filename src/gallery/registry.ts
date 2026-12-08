@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import { Cranes } from '../pieces/cranes/Cranes';
 import { Garden } from '../pieces/garden/Garden';
 import { CatLetter } from '../pieces/cat-letter/CatLetter';
 import { Lanterns } from '../pieces/lanterns/Lanterns';
@@ -75,6 +76,13 @@ export const pieces: readonly Piece[] = [
     medium: 'ascii',
     caption: 'A slow breath, a flick of an ear, and a long stretch.',
     component: CatLetter,
+  },
+  {
+    id: 'paper-cranes',
+    title: 'Paper cranes',
+    medium: 'three',
+    caption: 'A loose flock, gliding. Tap, and they scatter.',
+    component: Cranes,
   },
 ];
 
