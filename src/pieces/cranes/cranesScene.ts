@@ -4,6 +4,11 @@ import type { SceneSetup } from '../../three/stage';
 import {
   CLOUD_COUNT,
   CRANE_COUNT,
+  TRAIL_CRANES,
+  TRAIL_POINTS,
+  craneWorld,
+  duskAt,
+  shadeColours,
   FLECK_COUNT,
   cloudAt,
   cranePose,
@@ -133,28 +138,36 @@ export const setupCranes: SceneSetup = ({ three, scene, camera, renderer }) => {
   const parts = craneParts();
   const bodyPositions = flattenTriangles(parts.body);
   const wingPositions = flattenTriangles(parts.wing);
-  const makeGeometry = (positions: Float32Array) => {
+  const makeGeometry = (
+    positions: Float32Array,
+    group: 'body' | 'wing',
+    triangles: number,
+  ) => {
     const geometry = new three.BufferGeometry();
     geometry.setAttribute('position', new three.BufferAttribute(positions, 3));
+    const shade = shadeColours(group, triangles);
+    const rgb = new Float32Array(shade.length * 3);
+    shade.forEach((v, n) => rgb.fill(v, n * 3, n * 3 + 3));
+    geometry.setAttribute('color', new three.BufferAttribute(rgb, 3));
     geometry.computeVertexNormals();
     disposables.push(geometry);
     return geometry;
   };
-  const bodyGeometry = makeGeometry(bodyPositions);
-  const wingGeometry = makeGeometry(wingPositions);
+  const bodyGeometry = makeGeometry(bodyPositions, 'body', parts.body.length);
+  const wingGeometry = makeGeometry(wingPositions, 'wing', parts.wing.length);
 
   const cranes = Array.from({ length: CRANE_COUNT }, (_, i) => {
     const colour = PAPER[i % PAPER.length] ?? 0xffffff;
     const bodyMaterial = new three.MeshStandardMaterial({
       color: colour,
       flatShading: true,
+      vertexColors: true,
       roughness: 0.9,
       emissive: colour,
-      emissiveIntensity: 0.5,
+      emissiveIntensity: 0.3,
       side: three.DoubleSide,
     });
     const wingMaterial = bodyMaterial.clone();
-    wingMaterial.color.multiplyScalar(0.93);
     disposables.push(bodyMaterial, wingMaterial);
     const group = new three.Group();
     group.add(new three.Mesh(bodyGeometry, bodyMaterial));
@@ -170,6 +183,56 @@ export const setupCranes: SceneSetup = ({ three, scene, camera, renderer }) => {
     group.scale.setScalar(1.7);
     scene.add(group);
     return { group, left, right };
+  });
+
+  // A still mirror of water far below: it carries a soft shadow for every crane.
+  const lakeMaterial = new three.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.55,
+    depthWrite: false,
+  });
+  const lakeGeometry = new three.PlaneGeometry(60, 40);
+  disposables.push(lakeMaterial, lakeGeometry);
+  const lake = new three.Mesh(lakeGeometry, lakeMaterial);
+  lake.rotation.x = -Math.PI / 2;
+  lake.position.set(0, -1.9, -14);
+  scene.add(lake);
+  const shadowMaterial = new three.MeshBasicMaterial({
+    map: glow,
+    color: 0x6a5a8a,
+    transparent: true,
+    opacity: 0.35,
+    depthWrite: false,
+  });
+  disposables.push(shadowMaterial);
+  const shadowGeometry = new three.PlaneGeometry(1, 1);
+  disposables.push(shadowGeometry);
+  const shadows = cranes.map(() => {
+    const m = new three.Mesh(shadowGeometry, shadowMaterial);
+    m.rotation.x = -Math.PI / 2;
+    scene.add(m);
+    return m;
+  });
+
+  // Thin ribbons of light that trail the leader and the two outermost cranes.
+  const trails = TRAIL_CRANES.map(() => {
+    const positions = new Float32Array(TRAIL_POINTS * 3);
+    const colours = new Float32Array(TRAIL_POINTS * 3);
+    const geometry = new three.BufferGeometry();
+    geometry.setAttribute('position', new three.BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new three.BufferAttribute(colours, 3));
+    const material = new three.LineBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      blending: three.AdditiveBlending,
+    });
+    disposables.push(geometry, material);
+    const line = new three.Line(geometry, material);
+    line.frustumCulled = false;
+    scene.add(line);
+    return { positions, colours, geometry };
   });
 
   // Paper dust.
@@ -241,6 +304,12 @@ export const setupCranes: SceneSetup = ({ three, scene, camera, renderer }) => {
         .lerp(colour.set(0x9aa6c8), 0.25 + layer * 0.22)
         .lerp(top3, 0.1);
     }
+    const dusk = duskAt(t);
+    sun.scale.setScalar(6.5 + 2.5 * dusk);
+    key.color.lerp(colour.set(0xff9f8a), 0.5 * dusk);
+    key.intensity = 2.2 - 0.5 * dusk;
+    lakeMaterial.color.copy(haze).lerp(colour.set(0xffffff), 0.25);
+    lakeMaterial.color.lerp(colour.set(0xf08a96), 0.35 * dusk);
     cloudMaterial.color.setRGB(...state.bottom).lerp(colour.set(0xffffff), 0.6);
 
     clouds.forEach((cloud, i) => {
@@ -262,6 +331,36 @@ export const setupCranes: SceneSetup = ({ three, scene, camera, renderer }) => {
       crane.group.rotateZ(flock.bank + pose.bank);
       crane.right.rotation.z = pose.flap;
       crane.left.rotation.z = -pose.flap;
+    });
+
+    // Shadows on the water, smaller and fainter the higher the crane.
+    cranes.forEach((crane, i) => {
+      const p = crane.group.position;
+      const shadow = shadows[i];
+      if (!shadow) return;
+      const height = Math.max(0, p.y - lake.position.y);
+      shadow.position.set(p.x, lake.position.y + 0.01, p.z);
+      const size = Math.max(0.5, 1.7 - height * 0.18);
+      shadow.scale.set(size * 1.6, size, 1);
+    });
+    shadowMaterial.opacity = 0.34 - 0.1 * dusk;
+
+    // Ribbons: where the crane was a moment ago, fading toward the tail.
+    TRAIL_CRANES.forEach((craneIndex, n) => {
+      const trail = trails[n];
+      if (!trail) return;
+      for (let k = 0; k < TRAIL_POINTS; k++) {
+        const w = craneWorld(craneIndex, t - k * 0.09, scatter);
+        trail.positions[k * 3] = w.x;
+        trail.positions[k * 3 + 1] = w.y - 0.04;
+        trail.positions[k * 3 + 2] = w.z;
+        const a = (1 - k / (TRAIL_POINTS - 1)) ** 2 * 0.55;
+        trail.colours[k * 3] = a;
+        trail.colours[k * 3 + 1] = a * 0.85;
+        trail.colours[k * 3 + 2] = a * 0.9;
+      }
+      trail.geometry.getAttribute('position').needsUpdate = true;
+      trail.geometry.getAttribute('color').needsUpdate = true;
     });
 
     for (let i = 0; i < FLECK_COUNT; i++) {

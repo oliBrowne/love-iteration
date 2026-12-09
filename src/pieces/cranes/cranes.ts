@@ -259,9 +259,12 @@ export function craneParts(): CraneParts {
     // Tail folded up.
     tri([-0.035, 0.0, -0.17], [0.035, 0.0, -0.17], [0, 0.12, -0.4]),
   ];
+  // The wing is folded along a crease: a light leading panel and a darker trailing one.
   const wing = [
-    tri([0.02, 0.04, 0.1], [0.02, 0.04, -0.14], [0.5, 0.1, -0.24]),
-    tri([0.02, 0.04, 0.1], [0.5, 0.1, -0.24], [0.3, 0.06, 0.02]),
+    tri([0.02, 0.04, 0.1], [0.02, 0.04, -0.14], [0.26, 0.07, -0.08]),
+    tri([0.02, 0.04, 0.1], [0.26, 0.07, -0.08], [0.3, 0.06, 0.02]),
+    tri([0.26, 0.07, -0.08], [0.02, 0.04, -0.14], [0.5, 0.1, -0.24]),
+    tri([0.26, 0.07, -0.08], [0.5, 0.1, -0.24], [0.3, 0.06, 0.02]),
   ];
   return { body, wing };
 }
@@ -275,4 +278,54 @@ export function flattenTriangles(triangles: readonly Tri[][]): Float32Array {
     });
   });
   return out;
+}
+
+/** How light each flat triangle is, 0.7 (in shadow) to 1.1 (catching the light): fold lines. */
+export function triangleShade(group: 'body' | 'wing', index: number): number {
+  if (group === 'wing') return [1.08, 0.94, 0.78, 0.88][index % 4] ?? 1;
+  return (
+    [1.1, 0.95, 0.82, 0.74, 0.7, 0.8, 0.88, 0.78, 1.05, 0.98, 0.9, 0.85][
+      index % 12
+    ] ?? 1
+  );
+}
+
+/** The same shades as vertex colours (grey, three numbers per vertex). */
+export function shadeColours(
+  group: 'body' | 'wing',
+  triangles: number,
+): Float32Array {
+  const out = new Float32Array(triangles * 9);
+  for (let n = 0; n < triangles; n++)
+    out.fill(triangleShade(group, n), n * 9, n * 9 + 9);
+  return out;
+}
+
+/** Where a crane is in the world at time `t` (flock circuit plus its place in the V). */
+export function craneWorld(
+  i: number,
+  t: number,
+  scatter: number,
+): { x: number; y: number; z: number } {
+  const flock = flockAt(t);
+  const pose = cranePose(i, t, scatter);
+  const sin = Math.sin(flock.heading);
+  const cos = Math.cos(flock.heading);
+  return {
+    x: flock.x + pose.x * cos + pose.z * sin,
+    y: 0.3 + pose.y,
+    z: flock.z - pose.x * sin + pose.z * cos,
+  };
+}
+
+export const TRAIL_POINTS = 22;
+/** Cranes that leave a faint ribbon of light behind them. */
+export const TRAIL_CRANES: readonly number[] = [0, 7, 8];
+
+/** Warm rose light that comes up as the loop moves into dusk: 0 by day, 1 at dusk. */
+export function duskAt(t: number): number {
+  return (
+    easeInOut(clamp01((wrap(t) - 22) / 8)) *
+    (1 - easeInOut(clamp01((wrap(t) - 32) / 4)))
+  );
 }

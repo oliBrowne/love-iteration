@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   CRANE_COUNT,
+  TRAIL_CRANES,
+  craneWorld,
+  duskAt,
+  shadeColours,
+  triangleShade,
   FLECK_COUNT,
   LOOP,
   SCATTER_AT,
@@ -78,5 +83,29 @@ describe('cranes timeline', () => {
     const positions = flattenTriangles(parts.wing);
     expect(positions.length).toBe(parts.wing.length * 9);
     expect(positions.every(Number.isFinite)).toBe(true);
+  });
+
+  it('shades the folds, so the paper has creases', () => {
+    const parts = craneParts();
+    const wing = shadeColours('wing', parts.wing.length);
+    expect(new Set(Array.from(wing)).size).toBeGreaterThan(2);
+    expect(triangleShade('body', 0)).not.toBe(triangleShade('body', 4));
+    expect(
+      Array.from(shadeColours('body', parts.body.length)).every(
+        (v) => v > 0.5 && v < 1.2,
+      ),
+    ).toBe(true);
+  });
+
+  it('places cranes in the world without a seam and dusk comes and goes', () => {
+    for (const i of TRAIL_CRANES) {
+      const a = craneWorld(i, 7, 0.3);
+      const b = craneWorld(i, 7 + LOOP, 0.3);
+      expect(a.x).toBeCloseTo(b.x, 6);
+      expect(a.z).toBeCloseTo(b.z, 6);
+    }
+    expect(duskAt(0)).toBe(0);
+    expect(duskAt(30)).toBeGreaterThan(0.9);
+    expect(duskAt(35.9)).toBeLessThan(0.05);
   });
 });
