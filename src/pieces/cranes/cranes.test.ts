@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   CRANE_COUNT,
+  FLOCK_COUNT,
+  GOLD_INDEX,
+  goldPresence,
+  ribbonHalfWidth,
+  ribbonStrength,
+  TRAIL_POINTS,
   TRAIL_CRANES,
   craneWorld,
   duskAt,
@@ -44,7 +50,7 @@ describe('cranes timeline', () => {
 
   it('keeps the flock in a V and apart from one another', () => {
     expect(formationSlot(0)).toEqual({ x: 0, z: 0 });
-    for (let i = 1; i < CRANE_COUNT; i++) {
+    for (let i = 1; i < FLOCK_COUNT; i++) {
       expect(formationSlot(i).z).toBeLessThan(0);
       for (let j = 0; j < i; j++) {
         const a = formationSlot(i);
@@ -55,7 +61,7 @@ describe('cranes timeline', () => {
   });
 
   it('flies the cranes apart when scattered, and leaves them alone when not', () => {
-    for (let i = 0; i < CRANE_COUNT; i++) {
+    for (let i = 0; i < FLOCK_COUNT; i++) {
       const still = scatterVector(i, 0);
       expect(Math.abs(still.x) + Math.abs(still.y) + Math.abs(still.z)).toBe(0);
       const v = scatterVector(i, 1);
@@ -107,5 +113,38 @@ describe('cranes timeline', () => {
     expect(duskAt(0)).toBe(0);
     expect(duskAt(30)).toBeGreaterThan(0.9);
     expect(duskAt(35.9)).toBeLessThan(0.05);
+  });
+
+  it('lets the gold crane visit once per loop and be gone at the seam', () => {
+    expect(GOLD_INDEX).toBe(CRANE_COUNT - 1);
+    expect(goldPresence(0)).toBeGreaterThan(0.5);
+    expect(goldPresence(0)).toBeLessThan(1);
+    expect(goldPresence(14)).toBe(1);
+    expect(goldPresence(29)).toBe(0);
+    expect(goldPresence(LOOP + 14)).toBeCloseTo(goldPresence(14), 9);
+    for (let t = 0; t < LOOP; t += 0.25) {
+      const p = goldPresence(t);
+      expect(p).toBeGreaterThanOrEqual(0);
+      expect(p).toBeLessThanOrEqual(1);
+      for (const v of Object.values(cranePose(GOLD_INDEX, t, 0)))
+        expect(Number.isFinite(v)).toBe(true);
+    }
+  });
+
+  it('flies the gold crane in front of the flock while it leads', () => {
+    expect(cranePose(GOLD_INDEX, 14, 0).z).toBeGreaterThan(1);
+  });
+
+  it('opens the V a little while the gold crane leads', () => {
+    expect(Math.abs(cranePose(1, 14, 0).x)).toBeGreaterThan(
+      Math.abs(formationSlot(1).x) * 1.1,
+    );
+  });
+
+  it('shapes ribbons to taper from the crane to the tail', () => {
+    expect(ribbonHalfWidth(0)).toBeGreaterThan(ribbonHalfWidth(10));
+    expect(ribbonHalfWidth(TRAIL_POINTS - 1)).toBe(0);
+    expect(ribbonStrength(0)).toBe(1);
+    expect(ribbonStrength(TRAIL_POINTS - 1)).toBe(0);
   });
 });

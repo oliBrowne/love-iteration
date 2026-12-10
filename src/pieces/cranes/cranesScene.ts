@@ -4,6 +4,10 @@ import type { SceneSetup } from '../../three/stage';
 import {
   CLOUD_COUNT,
   CRANE_COUNT,
+  GOLD_INDEX,
+  goldPresence,
+  ribbonHalfWidth,
+  ribbonStrength,
   TRAIL_CRANES,
   TRAIL_POINTS,
   craneWorld,
@@ -20,6 +24,7 @@ import {
   skyAt,
 } from './cranes';
 
+const GOLD = 0xf2c260;
 const PAPER = [
   0xfff6ea, 0xf6a9b8, 0xffcfa3, 0xb9d4ee, 0xc9e3c8, 0xd9c4ea,
 ] as const;
@@ -157,14 +162,15 @@ export const setupCranes: SceneSetup = ({ three, scene, camera, renderer }) => {
   const wingGeometry = makeGeometry(wingPositions, 'wing', parts.wing.length);
 
   const cranes = Array.from({ length: CRANE_COUNT }, (_, i) => {
-    const colour = PAPER[i % PAPER.length] ?? 0xffffff;
+    const colour =
+      i === GOLD_INDEX ? GOLD : (PAPER[i % PAPER.length] ?? 0xffffff);
     const bodyMaterial = new three.MeshStandardMaterial({
       color: colour,
       flatShading: true,
       vertexColors: true,
       roughness: 0.9,
       emissive: colour,
-      emissiveIntensity: 0.3,
+      emissiveIntensity: i === GOLD_INDEX ? 0.55 : 0.3,
       side: three.DoubleSide,
     });
     const wingMaterial = bodyMaterial.clone();
@@ -215,25 +221,48 @@ export const setupCranes: SceneSetup = ({ three, scene, camera, renderer }) => {
     return m;
   });
 
-  // Thin ribbons of light that trail the leader and the two outermost cranes.
-  const trails = TRAIL_CRANES.map(() => {
-    const positions = new Float32Array(TRAIL_POINTS * 3);
-    const colours = new Float32Array(TRAIL_POINTS * 3);
+  // Ribbons of colour that trail some of the cranes, fading into the sky toward the tail.
+  const ribbonIndex: number[] = [];
+  for (let k = 0; k < TRAIL_POINTS - 1; k++) {
+    const a = k * 2;
+    ribbonIndex.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  }
+  const trails = TRAIL_CRANES.map((craneIndex) => {
+    const positions = new Float32Array(TRAIL_POINTS * 6);
+    const colours = new Float32Array(TRAIL_POINTS * 6);
     const geometry = new three.BufferGeometry();
     geometry.setAttribute('position', new three.BufferAttribute(positions, 3));
     geometry.setAttribute('color', new three.BufferAttribute(colours, 3));
-    const material = new three.LineBasicMaterial({
+    geometry.setIndex(ribbonIndex);
+    const material = new three.MeshBasicMaterial({
       vertexColors: true,
-      transparent: true,
+      side: three.DoubleSide,
       depthWrite: false,
-      blending: three.AdditiveBlending,
     });
     disposables.push(geometry, material);
-    const line = new three.Line(geometry, material);
-    line.frustumCulled = false;
-    scene.add(line);
-    return { positions, colours, geometry };
+    const mesh = new three.Mesh(geometry, material);
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    const base = new three.Color(
+      craneIndex === GOLD_INDEX
+        ? GOLD
+        : (PAPER[craneIndex % PAPER.length] ?? 0xffffff),
+    ).lerp(new three.Color(0xe58a9b), craneIndex === GOLD_INDEX ? 0 : 0.5);
+    return { positions, colours, geometry, mesh, base };
   });
+
+  // A soft golden glow that rides with the gold crane.
+  const goldGlow = new three.Sprite(
+    new three.SpriteMaterial({
+      map: glow,
+      color: GOLD,
+      transparent: true,
+      opacity: 0.5,
+      depthWrite: false,
+      blending: three.AdditiveBlending,
+    }),
+  );
+  scene.add(goldGlow);
 
   // Paper dust.
   const fleckPositions = new Float32Array(FLECK_COUNT * 3);
@@ -331,6 +360,14 @@ export const setupCranes: SceneSetup = ({ three, scene, camera, renderer }) => {
       crane.group.rotateZ(flock.bank + pose.bank);
       crane.right.rotation.z = pose.flap;
       crane.left.rotation.z = -pose.flap;
+      if (i === GOLD_INDEX) {
+        const here = goldPresence(t);
+        crane.group.visible = here > 0.02;
+        crane.group.scale.setScalar(1.7 * Math.min(1, here * 3));
+        goldGlow.visible = crane.group.visible;
+        goldGlow.position.copy(crane.group.position);
+        goldGlow.scale.setScalar(1.6 * Math.min(1, here * 3));
+      }
     });
 
     // Shadows on the water, smaller and fainter the higher the crane.
@@ -338,6 +375,7 @@ export const setupCranes: SceneSetup = ({ three, scene, camera, renderer }) => {
       const p = crane.group.position;
       const shadow = shadows[i];
       if (!shadow) return;
+      shadow.visible = crane.group.visible;
       const height = Math.max(0, p.y - lake.position.y);
       shadow.position.set(p.x, lake.position.y + 0.01, p.z);
       const size = Math.max(0.5, 1.7 - height * 0.18);
@@ -345,19 +383,26 @@ export const setupCranes: SceneSetup = ({ three, scene, camera, renderer }) => {
     });
     shadowMaterial.opacity = 0.34 - 0.1 * dusk;
 
-    // Ribbons: where the crane was a moment ago, fading toward the tail.
+    // Ribbons: where the crane was a moment ago, fading into the sky toward the tail.
     TRAIL_CRANES.forEach((craneIndex, n) => {
       const trail = trails[n];
       if (!trail) return;
+      const shown = craneIndex !== GOLD_INDEX || goldPresence(t) > 0.02;
+      trail.mesh.visible = shown;
+      if (!shown) return;
       for (let k = 0; k < TRAIL_POINTS; k++) {
-        const w = craneWorld(craneIndex, t - k * 0.09, scatter);
-        trail.positions[k * 3] = w.x;
-        trail.positions[k * 3 + 1] = w.y - 0.04;
-        trail.positions[k * 3 + 2] = w.z;
-        const a = (1 - k / (TRAIL_POINTS - 1)) ** 2 * 0.55;
-        trail.colours[k * 3] = a;
-        trail.colours[k * 3 + 1] = a * 0.85;
-        trail.colours[k * 3 + 2] = a * 0.9;
+        const w = craneWorld(craneIndex, t - k * 0.11, scatter);
+        const half = ribbonHalfWidth(k);
+        const a = ribbonStrength(k) * 0.85;
+        for (let side = 0; side < 2; side++) {
+          const v = (k * 2 + side) * 3;
+          trail.positions[v] = w.x;
+          trail.positions[v + 1] = w.y - 0.05 + (side ? half : -half);
+          trail.positions[v + 2] = w.z;
+          trail.colours[v] = mix(haze.r, trail.base.r, a);
+          trail.colours[v + 1] = mix(haze.g, trail.base.g, a);
+          trail.colours[v + 2] = mix(haze.b, trail.base.b, a);
+        }
       }
       trail.geometry.getAttribute('position').needsUpdate = true;
       trail.geometry.getAttribute('color').needsUpdate = true;

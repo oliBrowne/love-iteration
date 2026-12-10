@@ -20,7 +20,10 @@ export const PHASES: readonly Phase[] = [
 /** Seconds into the loop at which the flock scatters most widely on its own. */
 export const SCATTER_AT = 18;
 
-export const CRANE_COUNT = 9;
+/** Nine paper cranes in the flock, plus one gold crane that visits it once per loop. */
+export const FLOCK_COUNT = 9;
+export const GOLD_INDEX = FLOCK_COUNT;
+export const CRANE_COUNT = FLOCK_COUNT + 1;
 export const CLOUD_COUNT = 5;
 export const FLECK_COUNT = 70;
 
@@ -156,9 +159,41 @@ export function flapAt(i: number, t: number): number {
   return 0.2 + gate * 0.55 * beat;
 }
 
+/** Seconds into the visit: it swoops in (0–8), flies at the front (8–20), then peels off (20–28). */
+const visitTime = (t: number) => (wrap(t) - 30 + LOOP) % LOOP;
+
+/** 0 when the gold crane is away, 1 while it flies with the flock; eased in and out. */
+export function goldPresence(t: number): number {
+  const u = visitTime(t);
+  if (u < 8) return easeInOut(u / 8);
+  if (u < 20) return 1;
+  if (u < 28) return 1 - easeInOut((u - 20) / 8);
+  return 0;
+}
+
+/** The gold crane in the flock's frame: arrives from ahead and above, leads, then climbs away. */
+function goldPose(t: number): CranePose {
+  const u = visitTime(t);
+  const p = goldPresence(t);
+  const away = u < 20 ? { x: -5, y: 2.6, z: 5 } : { x: 6, y: 3.6, z: 6 };
+  const tt = (wrap(t) / LOOP) * TAU;
+  return {
+    x: mix(away.x, 0, p) + 0.08 * Math.sin(tt * 4),
+    y: mix(away.y, 0.7, p) + 0.12 * Math.sin(tt * 3 + 1),
+    z: mix(away.z, 1.5, p),
+    yaw: (u < 20 ? 0.5 : -0.4) * (1 - p),
+    bank: 0.2 * Math.sin(tt * 4) + (u < 20 ? -0.4 : 0.4) * (1 - p),
+    flap: 0.35 + 0.5 * (1 - p * 0.6) * Math.sin(tt * 30),
+  };
+}
+
 /** The pose of one crane at time `t`, `scatter` being 0 (in formation) to 1 (flown apart). */
 export function cranePose(i: number, t: number, scatter: number): CranePose {
-  const slot = formationSlot(i);
+  if (i === GOLD_INDEX) return goldPose(t);
+  // The V opens a little to make room while the gold crane leads.
+  const open = 1 + 0.18 * goldPresence(t);
+  const base = formationSlot(i);
+  const slot = { x: base.x * open, z: base.z };
   const k = easeInOut(clamp01(scatter));
   const s = scatterVector(i, k);
   const tt = (wrap(t) / LOOP) * TAU;
@@ -169,8 +204,7 @@ export function cranePose(i: number, t: number, scatter: number): CranePose {
       0.18 * Math.sin(tt * 3 + i * 2.1) +
       0.06 * Math.sin(tt * 7 + i) +
       s.y +
-      (formationSlot(i).x > 0 ? 0.3 : formationSlot(i).x < 0 ? 0.1 : 0.45) *
-        (1 - k),
+      (base.x > 0 ? 0.3 : base.x < 0 ? 0.1 : 0.45) * (1 - k),
     z: slot.z + s.z + 0.08 * wobble * Math.sin(tt * 5 + i * 0.9),
     yaw: Math.atan2(s.x, 1.2 + s.z * 0.4) * 0.6 * k,
     bank:
@@ -318,9 +352,9 @@ export function craneWorld(
   };
 }
 
-export const TRAIL_POINTS = 22;
-/** Cranes that leave a faint ribbon of light behind them. */
-export const TRAIL_CRANES: readonly number[] = [0, 7, 8];
+export const TRAIL_POINTS = 30;
+/** Cranes that leave a ribbon of colour behind them. */
+export const TRAIL_CRANES: readonly number[] = [0, 3, 4, 7, 8, GOLD_INDEX];
 
 /** Warm rose light that comes up as the loop moves into dusk: 0 by day, 1 at dusk. */
 export function duskAt(t: number): number {
@@ -328,4 +362,14 @@ export function duskAt(t: number): number {
     easeInOut(clamp01((wrap(t) - 22) / 8)) *
     (1 - easeInOut(clamp01((wrap(t) - 32) / 4)))
   );
+}
+
+/** Half-height of a ribbon at point `k` of `TRAIL_POINTS`: full near the crane, thin at the tail. */
+export function ribbonHalfWidth(k: number): number {
+  return 0.075 * (1 - k / (TRAIL_POINTS - 1)) ** 1.3;
+}
+
+/** How strongly a ribbon shows at point `k`, 1 at the crane to 0 at the tail. */
+export function ribbonStrength(k: number): number {
+  return (1 - k / (TRAIL_POINTS - 1)) ** 1.5;
 }

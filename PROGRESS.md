@@ -2045,3 +2045,9 @@
 - Verified: typecheck, lint, vitest (new tests for crease shades, world placement seam, dusk), format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px and 1100px (~4s, 10s, 15s, dusk ~28s, and after a tap): no horizontal overflow, no console errors. The L327 box stays unchecked: the ribbons are still very faint, and the loop still has only one surprise (the scatter).
 - Next: L327 pass 3 — make the ribbons easier to see, add a second surprise (for example one gold crane that joins and the flock re-forms around it), re-check 320px and reduced motion, then tick the box if it meets the craft bar.
 - Blockers: none. Today's target was 12 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run (a piece spans several runs), so this run did one pass on L327 only.
+
+## 2026-12-10 — L327: Paper cranes (pass 3, finished)
+- Changed: the ribbons are now real tapering strips in each crane's colour that fade into the sky (six cranes trail one), so they read clearly. A second surprise: a gold crane with a soft glow swoops in ahead of the flock around the seam, leads while the V opens a little to make room, then climbs away into the sky. With the earlier passes (fold-line shading, lake shadows, dusk light, scatter, tap) the piece meets the craft bar, so the L327 box is ticked.
+- Verified: typecheck, lint, vitest (new tests for the gold visit, V opening, ribbon taper), format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px and 1100px (~3s, 9s, 15s, 24s, 33s) and with reduced motion at 320px: no horizontal overflow, no console errors.
+- Next: L328 ASCII piece: Tea for two — steam curls from two cups and the curls briefly meet.
+- Blockers: none. Today's target was 7 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run, so this run did one task only.
