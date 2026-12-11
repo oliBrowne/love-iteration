@@ -6,6 +6,7 @@ import { Lanterns } from '../pieces/lanterns/Lanterns';
 import { Orbit } from '../pieces/orbit/Orbit';
 import { PaperBoat } from '../pieces/paper-boat/PaperBoat';
 import { RainWindow } from '../pieces/rain-window/RainWindow';
+import { TeaForTwo } from '../pieces/tea-for-two/TeaForTwo';
 import { TwoWindows } from '../pieces/two-windows/TwoWindows';
 
 export type PieceMedium = 'ascii' | 'three';
@@ -83,6 +84,13 @@ export const pieces: readonly Piece[] = [
     medium: 'three',
     caption: 'A loose flock, gliding. Tap, and they scatter.',
     component: Cranes,
+  },
+  {
+    id: 'tea-for-two',
+    title: 'Tea for two',
+    medium: 'ascii',
+    caption: 'Two cups, two curls of steam, drifting until they meet.',
+    component: TeaForTwo,
   },
 ];
 
