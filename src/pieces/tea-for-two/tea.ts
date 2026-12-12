@@ -9,6 +9,9 @@ export const PHASES: readonly Phase[] = [
 ];
 
 export const PERIOD = PHASES.reduce((sum, phase) => sum + phase.seconds, 0);
+/** How far each cup sits from the middle. */
+export const CUP_X = 0.2;
+
 /** A composed moment for reduced motion: the curls have just met. */
 export const STILL_TIME = 19;
 
@@ -92,7 +95,7 @@ export function strandX(
   t: number,
   lean: number,
 ): number {
-  const cupX = side * 0.16;
+  const cupX = side * CUP_X;
   const rise = Math.min(1, h / 0.55);
   const pull = lean * rise * rise * (3 - 2 * rise);
   const centre = cupX * (1 - pull);

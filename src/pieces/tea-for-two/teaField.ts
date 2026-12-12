@@ -5,6 +5,7 @@ import {
   ellipseCover,
   heartAt,
   heartShape,
+  CUP_X,
   leanAt,
   strandX,
 } from './tea';
@@ -15,7 +16,9 @@ const TAU = Math.PI * 2;
 const TABLE_Y = 0.66;
 const CUP_Y = 0.6;
 const STEAM_TOP = 0.1;
-const MEET_Y = CUP_Y - 0.03 - 0.55 * (CUP_Y - STEAM_TOP) - 0.02;
+const CUP_SCALE = 1.3;
+const STEAM_BASE = CUP_Y - 0.06;
+const MEET_Y = STEAM_BASE - 0.55 * (STEAM_BASE - STEAM_TOP) - 0.02;
 const WINDOW = { x: 0, y: 0.26, hw: 0.34, hh: 0.22 };
 const LAMP = { x: -0.36, y: 0.3 };
 const CLOTH: Rgb = [196, 112, 122];
@@ -113,6 +116,26 @@ function room(px: number, py: number): FieldSample {
       if (d < 0.012)
         sky = glow(sky, clamp01((0.012 - d) / 0.006), [230, 236, 255], 0.35);
     }
+    // A shooting star slips across the dusk as the steam parts.
+    const sp = clamp01(((frameKey % PERIOD) - 24) / 2.4);
+    if (sp > 0 && sp < 1) {
+      const hx = WINDOW.x + WINDOW.hw * (0.8 - 1.5 * sp);
+      const hy = WINDOW.y - WINDOW.hh * (0.8 - 1.1 * sp);
+      const ax = -1.5 * WINDOW.hw;
+      const ay = 1.1 * WINDOW.hh;
+      const len = Math.hypot(ax, ay);
+      const along = ((px - hx) * -ax + (py - hy) * -ay) / len;
+      const across = Math.abs(((px - hx) * ay - (py - hy) * ax) / len);
+      if (along > 0 && along < 0.16) {
+        const tail = (1 - along / 0.16) * Math.sin(sp * Math.PI);
+        sky = glow(
+          sky,
+          tail * clamp01(1 - across / 0.007),
+          [255, 244, 214],
+          0.6,
+        );
+      }
+    }
     // Frame: a thin cross and a pale sill.
     const bar = Math.min(Math.abs(wx), Math.abs(wy));
     const frame = clamp01(1 - bar / 0.01);
@@ -156,12 +179,16 @@ function table(base: FieldSample, px: number, py: number): FieldSample {
 /** One cup on its saucer: rounded body, handle, dark tea with a glint, a rim of lamp light. */
 function cup(
   base: FieldSample,
-  px: number,
-  py: number,
+  worldX: number,
+  worldY: number,
   def: (typeof CUPS)[number],
 ): FieldSample {
   let out = base;
-  const cx = def.side * 0.16;
+  const cx = def.side * CUP_X;
+  // Draw the cup larger: shrink the sample point toward the saucer's base.
+  const anchorY = CUP_Y + 0.08;
+  const px = cx + (worldX - cx) / CUP_SCALE;
+  const py = anchorY + (worldY - anchorY) / CUP_SCALE;
   // A soft shadow and the saucer.
   out = glow(
     out,
@@ -281,7 +308,7 @@ function treats(base: FieldSample, px: number, py: number): FieldSample {
 
 /** Curls of steam: two twisting strands per cup that lean together and join. */
 function steam(base: FieldSample, px: number, py: number): FieldSample {
-  const h = (CUP_Y - 0.03 - py) / (CUP_Y - STEAM_TOP);
+  const h = (STEAM_BASE - py) / (STEAM_BASE - STEAM_TOP);
   if (h < 0 || h > 1) return base;
   const fade =
     clamp01(h / 0.08) * (1 - clamp01((h - 0.62) / 0.38)) * (0.85 + 0.15 * lean);
@@ -289,7 +316,7 @@ function steam(base: FieldSample, px: number, py: number): FieldSample {
   for (const side of [-1, 1]) {
     for (const strand of [0, 1]) {
       const cx = strandX(side, strand, h, frameKey, lean);
-      const w = 0.008 + 0.024 * h;
+      const w = (0.008 + 0.024 * h) * (1 - 0.4 * lean * h);
       const d = (px - cx) / w;
       density += Math.exp(-d * d) * (strand === 0 ? 1 : 0.75);
     }
@@ -299,12 +326,13 @@ function steam(base: FieldSample, px: number, py: number): FieldSample {
   const hole =
     1 - 0.9 * heart * clamp01(1 - Math.hypot(px, (py - MEET_Y) * 1.2) / 0.1);
   const amount =
-    hole * Math.min(0.75, clamp01(density * fade * (0.45 + 0.8 * wisp)));
+    hole *
+    Math.min(0.6 - 0.12 * lean, clamp01(density * fade * (0.45 + 0.8 * wisp)));
   if (amount <= 0) return base;
   // Where the two columns overlap, the light turns warm and bright.
   const together = clamp01((density - 1.1) * 0.7) * lean;
   return glow(
-    glow(base, amount * 0.9, [236, 232, 236], 0.62),
+    glow(base, amount * 0.9, [236, 232, 236], 0.5 - 0.1 * lean),
     together * fade * 0.7,
     [255, 196, 190],
     0.2,
@@ -319,12 +347,12 @@ function meeting(base: FieldSample, px: number, py: number): FieldSample {
   const size = 0.058 * (0.7 + 0.3 * heart) * (1 + 0.04 * Math.sin(u * TAU * 8));
   const f = heartShape(px / size, -(py - cy) / size + 0.1);
   const inside = clamp01(-f * 2.4);
-  const edge = Math.exp(-((f / 0.14) ** 2));
+  const edge = Math.exp(-((f / 0.06) ** 2));
   out = glow(
     out,
-    Math.max(inside * 0.5, edge * 0.9) * heart,
-    [255, 176, 188],
-    0.5,
+    Math.max(inside * 0.28, edge * 1.1) * heart,
+    edge > inside * 0.5 ? [255, 214, 220] : [255, 168, 186],
+    0.55,
   );
   // A wide soft halo.
   const halo = Math.exp(-((px ** 2 + (py - cy) ** 2) / 0.012));
