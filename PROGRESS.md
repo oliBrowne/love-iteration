@@ -2063,3 +2063,9 @@
 - Verified: typecheck, lint, vitest, format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px and 1100px (~3s, 19s, 25s): no horizontal overflow, no console errors. The L328 box stays unchecked: the heart still reads as a blob at ASCII resolution, the shooting star is faint, and reduced motion was not re-photographed.
 - Next: L328 pass 3 — make the heart clearly heart-shaped (bigger, with a ring), brighten the shooting star, check reduced motion and 320px, then tick the box if it meets the craft bar.
 - Blockers: none. Today's target was 8 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run (a piece spans several runs), so this run did one pass on L328 only.
+
+## 2026-12-13 — L328: Tea for two (pass 3, finished)
+- Changed: the heart where the curls meet is about 40% bigger and now clearly heart-shaped, with a thin pulsing ring of light around it and a wider halo. The shooting star across the dusk window is longer, wider and brighter. With the earlier passes (two lit cups, twisting steam that leans and joins, sparkles, snow and window, reduced-motion still) the piece meets the craft bar, so the L328 box is ticked.
+- Verified: typecheck, lint, vitest, format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px (~19s, ~25.5s) and 1100px (~19s) and with reduced motion at 320px: heart and ring read clearly, no horizontal overflow, no console errors.
+- Next: L329 — see `node scripts/roadmap.mjs next`.
+- Blockers: none. Today's target was 10 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run, so this run did one task only.

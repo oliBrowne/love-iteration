@@ -126,13 +126,13 @@ function room(px: number, py: number): FieldSample {
       const len = Math.hypot(ax, ay);
       const along = ((px - hx) * -ax + (py - hy) * -ay) / len;
       const across = Math.abs(((px - hx) * ay - (py - hy) * ax) / len);
-      if (along > 0 && along < 0.16) {
-        const tail = (1 - along / 0.16) * Math.sin(sp * Math.PI);
+      if (along > 0 && along < 0.24) {
+        const tail = (1 - along / 0.24) * Math.sin(sp * Math.PI);
         sky = glow(
           sky,
-          tail * clamp01(1 - across / 0.007),
-          [255, 244, 214],
-          0.6,
+          tail * clamp01(1 - across / 0.012) * 1.3,
+          [255, 248, 224],
+          0.95,
         );
       }
     }
@@ -344,7 +344,7 @@ function meeting(base: FieldSample, px: number, py: number): FieldSample {
   if (heart <= 0.001) return base;
   let out = base;
   const cy = MEET_Y;
-  const size = 0.058 * (0.7 + 0.3 * heart) * (1 + 0.04 * Math.sin(u * TAU * 8));
+  const size = 0.082 * (0.7 + 0.3 * heart) * (1 + 0.04 * Math.sin(u * TAU * 8));
   const f = heartShape(px / size, -(py - cy) / size + 0.1);
   const inside = clamp01(-f * 2.4);
   const edge = Math.exp(-((f / 0.06) ** 2));
@@ -354,8 +354,17 @@ function meeting(base: FieldSample, px: number, py: number): FieldSample {
     edge > inside * 0.5 ? [255, 214, 220] : [255, 168, 186],
     0.55,
   );
+  // A thin ring of light around the heart that swells outward as it glows.
+  const ringR = 0.15 + 0.02 * heart + 0.006 * Math.sin(u * TAU * 4);
+  const ringD = Math.abs(Math.hypot(px, (py - cy) * 1.1) - ringR);
+  out = glow(
+    out,
+    clamp01(1 - ringD / 0.005) * heart * heart * 0.7,
+    [255, 206, 212],
+    0.4,
+  );
   // A wide soft halo.
-  const halo = Math.exp(-((px ** 2 + (py - cy) ** 2) / 0.012));
+  const halo = Math.exp(-((px ** 2 + (py - cy) ** 2) / 0.02));
   out = glow(out, halo * heart * 0.5, [255, 190, 190], 0.18);
   // Sparkles that rise from the heart and fade.
   for (let i = 0; i < 10; i++) {
