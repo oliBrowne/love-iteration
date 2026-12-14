@@ -1,0 +1,192 @@
+import { clamp01, easeInOut, hash2, mix } from '../../ascii/helpers';
+
+/** The loop, in seconds. The self-shake and window glow are periodic in this. */
+export const LOOP = 40;
+
+/** Radius of the glass, and the radius flakes are kept inside. */
+export const GLOBE_RADIUS = 1.5;
+const INNER_RADIUS = GLOBE_RADIUS - 0.08;
+
+/** Height of the snowy floor's rim inside the glass (the floor is a gentle hill). */
+export const FLOOR_Y = -0.95;
+export const FLAKE_COUNT = 420;
+
+/** Where the loop stirs the snow on its own, and how long it takes to settle. */
+export const STIR_START = 12;
+export const STIR_END = 22;
+
+/** The snowy hill under the cottage: highest in the middle, level at the glass. */
+export function groundHeight(x: number, z: number): number {
+  const r2 = (x * x + z * z) / (1.1 * 1.1);
+  const hill = Math.max(0, 1 - r2);
+  return FLOOR_Y + 0.02 + 0.3 * hill * hill + 0.025 * Math.sin(x * 5 + z * 3);
+}
+
+export interface Flake {
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  /** Lying on the ground, waiting to be stirred up. */
+  rest: boolean;
+  /** Fixed per-flake 0–1 numbers that make each one fall a little differently. */
+  a: number;
+  b: number;
+  c: number;
+}
+
+/** A starting snowfall: deterministic, with most flakes in the air and a few already down. */
+export function makeFlakes(count = FLAKE_COUNT): Flake[] {
+  const flakes: Flake[] = [];
+  for (let i = 0; i < count; i++) {
+    const u = hash2(i, 1, 11);
+    const v = hash2(i, 2, 11);
+    const w = hash2(i, 3, 11);
+    const angle = u * Math.PI * 2;
+    const radius = Math.sqrt(v) * 1.0;
+    const x = Math.cos(angle) * radius;
+    const z = Math.sin(angle) * radius;
+    const top = Math.sqrt(Math.max(0.05, INNER_RADIUS ** 2 - radius ** 2));
+    const ground = groundHeight(x, z);
+    const y = mix(ground + 0.02, top, w);
+    flakes.push({
+      x,
+      y,
+      z,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      rest: false,
+      a: hash2(i, 4, 11),
+      b: hash2(i, 5, 11),
+      c: hash2(i, 6, 11),
+    });
+  }
+  return flakes;
+}
+
+/** A shake fades away over a couple of seconds. `a` and the result are 0–1. */
+export function decayAgitation(a: number, dt: number): number {
+  return a * Math.exp(-Math.max(0, dt) / 2.2);
+}
+
+/** Add a shake of `amount` to the current agitation, never above 1. */
+export function kickAgitation(a: number, amount: number): number {
+  return clamp01(a + Math.max(0, amount));
+}
+
+/** How hard the loop shakes the globe by itself at time `t` (0 outside the stir). */
+export function autoAgitation(t: number): number {
+  const time = ((t % LOOP) + LOOP) % LOOP;
+  if (time < STIR_START || time > STIR_END) return 0;
+  const k = (time - STIR_START) / (STIR_END - STIR_START);
+  // A quick rise and a long fade.
+  return 0.85 * Math.sin(Math.PI * Math.pow(k, 0.55)) ** 1.5;
+}
+
+/** A small rock of the whole globe during the self-shake, in radians. */
+export function autoTilt(t: number): number {
+  const time = ((t % LOOP) + LOOP) % LOOP;
+  if (time < STIR_START || time > STIR_START + 4) return 0;
+  const k = (time - STIR_START) / 4;
+  return Math.sin(k * Math.PI * 4) * (1 - k) * 0.09;
+}
+
+/** The cottage window, 0.55 (cosy) to 1 (glowing) once the snow has begun to settle. */
+export function windowGlow(t: number): number {
+  const time = ((t % LOOP) + LOOP) % LOOP;
+  const up = easeInOut(clamp01((time - 26) / 4));
+  const down = easeInOut(clamp01((time - 36) / 3.5));
+  return mix(0.55, 1, up * (1 - down));
+}
+
+/** The little star above the pines: 0 mostly, rising to 1 as the snow settles. */
+export function starGlow(t: number): number {
+  const time = ((t % LOOP) + LOOP) % LOOP;
+  const up = easeInOut(clamp01((time - 28) / 3));
+  const down = easeInOut(clamp01((time - 35) / 4));
+  return up * (1 - down);
+}
+
+/** Whether a point is inside the glass with a small margin. */
+export function insideGlobe(x: number, y: number, z: number): boolean {
+  return x * x + y * y + z * z <= INNER_RADIUS ** 2 + 1e-6;
+}
+
+/**
+ * Move one flake forward `dt` seconds. `agitation` (0–1) stirs it up in a swirl;
+ * at 0 it drifts down gently and comes to rest on the hill.
+ */
+export function stepFlake(
+  f: Flake,
+  dt: number,
+  agitation: number,
+  t: number,
+): void {
+  if (dt <= 0) return;
+  const step = Math.min(dt, 0.1);
+  const stir = clamp01(agitation);
+
+  if (f.rest) {
+    // Lying down; lifts when the shake is hard enough for this flake.
+    if (stir < 0.18 + 0.5 * f.c) return;
+    f.rest = false;
+    f.vy = 0.5 + stir;
+  }
+
+  // Gentle fall, with a sway that differs per flake.
+  const fall = -(0.1 + 0.09 * f.a);
+  f.vy += (fall - f.vy) * Math.min(1, step * 1.2);
+  f.vx += Math.sin(t * 0.6 + f.b * 20) * 0.05 * step;
+  f.vz += Math.cos(t * 0.5 + f.c * 20) * 0.05 * step;
+
+  if (stir > 0.02) {
+    // A swirl around the middle, and a lift that is stronger for light flakes.
+    const height = clamp01((f.y - FLOOR_Y) / 2.2);
+    const spin = stir * (1.4 + 1.2 * f.a) * (0.4 + 0.6 * height + 0.3);
+    f.vx +=
+      -f.z * spin * step * 3 + Math.sin(t * 2.3 + f.a * 30) * stir * 0.5 * step;
+    f.vz +=
+      f.x * spin * step * 3 + Math.cos(t * 2.1 + f.b * 30) * stir * 0.5 * step;
+    f.vy +=
+      stir *
+      (0.9 + 1.4 * f.b) *
+      step *
+      3 *
+      (0.6 + 0.4 * Math.sin(t * 1.7 + f.c * 9));
+  }
+
+  const damp = Math.exp(-step * 1.5);
+  f.vx *= damp;
+  f.vy *= damp;
+  f.vz *= damp;
+  f.x += f.vx * step;
+  f.y += f.vy * step;
+  f.z += f.vz * step;
+
+  // Keep inside the glass: nudge back and lose some speed.
+  const r = Math.hypot(f.x, f.y, f.z);
+  if (r > INNER_RADIUS) {
+    const k = INNER_RADIUS / r;
+    f.x *= k;
+    f.y *= k;
+    f.z *= k;
+    f.vx *= 0.4;
+    f.vy = Math.min(f.vy, 0) * 0.4;
+    f.vz *= 0.4;
+  }
+
+  // Land on the hill.
+  const ground = groundHeight(f.x, f.z) + 0.01;
+  if (f.y < ground) {
+    f.y = ground;
+    if (stir < 0.15) {
+      f.rest = true;
+      f.vx = f.vy = f.vz = 0;
+    } else {
+      f.vy = Math.abs(f.vy) * 0.3;
+    }
+  }
+}

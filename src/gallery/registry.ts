@@ -5,6 +5,7 @@ import { CatLetter } from '../pieces/cat-letter/CatLetter';
 import { Lanterns } from '../pieces/lanterns/Lanterns';
 import { Orbit } from '../pieces/orbit/Orbit';
 import { PaperBoat } from '../pieces/paper-boat/PaperBoat';
+import { SnowGlobe } from '../pieces/snow-globe/SnowGlobe';
 import { RainWindow } from '../pieces/rain-window/RainWindow';
 import { TeaForTwo } from '../pieces/tea-for-two/TeaForTwo';
 import { TwoWindows } from '../pieces/two-windows/TwoWindows';
@@ -91,6 +92,13 @@ export const pieces: readonly Piece[] = [
     medium: 'ascii',
     caption: 'Two cups, two curls of steam, drifting until they meet.',
     component: TeaForTwo,
+  },
+  {
+    id: 'snow-globe',
+    title: 'Snow globe',
+    medium: 'three',
+    caption: 'A cottage under glass. Shake it, then watch the snow settle.',
+    component: SnowGlobe,
   },
 ];
 
