@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   FLAKE_COUNT,
   FLOOR_Y,
+  GLINTS,
+  SMOKE_PUFFS,
   LOOP,
   autoAgitation,
   autoTilt,
@@ -9,7 +11,10 @@ import {
   groundHeight,
   insideGlobe,
   kickAgitation,
+  glint,
   makeFlakes,
+  settledFraction,
+  smokePuff,
   starGlow,
   stepFlake,
   windowGlow,
@@ -97,5 +102,51 @@ describe('snow globe', () => {
     expect(starGlow(5)).toBe(0);
     expect(starGlow(32)).toBeGreaterThan(0.9);
     expect(starGlow(39.9)).toBeCloseTo(0, 1);
+  });
+
+  it('fills the globe when shaken instead of pinning snow to the glass', () => {
+    const flakes = makeFlakes();
+    let t = 0;
+    for (let i = 0; i < 90; i++) {
+      t += 1 / 30;
+      for (const f of flakes) stepFlake(f, 1 / 30, 0.8, t);
+    }
+    const near = flakes.filter((f) => Math.hypot(f.x, f.y, f.z) > 1.3).length;
+    const centre = flakes.filter((f) => Math.hypot(f.x, f.z) < 0.7).length;
+    expect(near / flakes.length).toBeLessThan(0.25);
+    expect(centre / flakes.length).toBeGreaterThan(0.3);
+  });
+
+  it('counts settled flakes', () => {
+    const flakes = makeFlakes(10);
+    expect(settledFraction(flakes)).toBe(0);
+    for (const f of flakes.slice(0, 5)) f.rest = true;
+    expect(settledFraction(flakes)).toBe(0.5);
+    expect(settledFraction([])).toBe(0);
+  });
+
+  it('sends smoke up, fading in and out, with no seam', () => {
+    for (let i = 0; i < SMOKE_PUFFS; i++) {
+      for (const t of [0, 3.3, 17, 41]) {
+        const p = smokePuff(i, t);
+        expect(p.opacity).toBeGreaterThanOrEqual(0);
+        expect(p.opacity).toBeLessThan(0.5);
+        expect(p.y).toBeGreaterThanOrEqual(0);
+        expect(p.y).toBeLessThanOrEqual(0.5);
+      }
+    }
+    const a = smokePuff(2, 1.7);
+    const b = smokePuff(2, 1.7 + 6);
+    expect(a.y).toBeCloseTo(b.y, 6);
+  });
+
+  it('twinkles glints only once the snow has settled', () => {
+    for (let i = 0; i < GLINTS; i++) {
+      expect(glint(i, 5, 0).twinkle).toBe(0);
+      const g = glint(i, 5, 1);
+      expect(g.twinkle).toBeGreaterThanOrEqual(0);
+      expect(g.twinkle).toBeLessThanOrEqual(1);
+      expect(Math.hypot(g.x, g.z)).toBeLessThan(1.1);
+    }
   });
 });

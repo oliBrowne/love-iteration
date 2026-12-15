@@ -11,6 +11,9 @@ const INNER_RADIUS = GLOBE_RADIUS - 0.08;
 export const FLOOR_Y = -0.95;
 export const FLAKE_COUNT = 420;
 
+/** How far above the hill a settled flake lies (the drift of snow sits just under). */
+export const RESTING_LIFT = 0.03;
+
 /** Where the loop stirs the snow on its own, and how long it takes to settle. */
 export const STIR_START = 12;
 export const STIR_END = 22;
@@ -144,18 +147,32 @@ export function stepFlake(
 
   if (stir > 0.02) {
     // A swirl around the middle, and a lift that is stronger for light flakes.
+    // Each flake is steered toward a swirl velocity (not pushed round and round,
+    // which would spiral outward), plus a little wobble.
     const height = clamp01((f.y - FLOOR_Y) / 2.2);
-    const spin = stir * (1.4 + 1.2 * f.a) * (0.4 + 0.6 * height + 0.3);
+    const w = stir * (1.1 + 0.9 * f.a) * (0.7 + 0.5 * height);
+    const blend = Math.min(1, step * 3);
     f.vx +=
-      -f.z * spin * step * 3 + Math.sin(t * 2.3 + f.a * 30) * stir * 0.5 * step;
+      (-f.z * w - f.vx) * blend +
+      Math.sin(t * 2.3 + f.a * 30) * stir * 0.5 * step;
     f.vz +=
-      f.x * spin * step * 3 + Math.cos(t * 2.1 + f.b * 30) * stir * 0.5 * step;
+      (f.x * w - f.vz) * blend +
+      Math.cos(t * 2.1 + f.b * 30) * stir * 0.5 * step;
+    // The lift fades near the glass, and a soft pull toward the middle keeps the
+    // snow filling the globe instead of pinning itself to the shell.
+    const reach = Math.hypot(f.x, f.y, f.z) / INNER_RADIUS;
+    const room = clamp01(1 - reach * reach * reach) * (1.15 - 0.9 * height);
     f.vy +=
       stir *
       (0.9 + 1.4 * f.b) *
       step *
       3 *
+      room *
       (0.6 + 0.4 * Math.sin(t * 1.7 + f.c * 9));
+    const pull = stir * 2.2 * reach * reach * step;
+    f.vx -= f.x * pull;
+    f.vy -= (f.y + 0.1) * pull * 0.7;
+    f.vz -= f.z * pull;
   }
 
   const damp = Math.exp(-step * 1.5);
@@ -179,7 +196,7 @@ export function stepFlake(
   }
 
   // Land on the hill.
-  const ground = groundHeight(f.x, f.z) + 0.01;
+  const ground = groundHeight(f.x, f.z) + RESTING_LIFT;
   if (f.y < ground) {
     f.y = ground;
     if (stir < 0.15) {
@@ -189,4 +206,61 @@ export function stepFlake(
       f.vy = Math.abs(f.vy) * 0.3;
     }
   }
+}
+
+/** Share (0–1) of the flakes lying on the hill. The snow drift grows with it. */
+export function settledFraction(flakes: readonly Flake[]): number {
+  if (flakes.length === 0) return 0;
+  let n = 0;
+  for (const f of flakes) if (f.rest) n++;
+  return n / flakes.length;
+}
+
+export const SMOKE_PUFFS = 6;
+const SMOKE_LIFE = 6;
+
+export interface Puff {
+  /** Offset from the chimney top. */
+  x: number;
+  y: number;
+  z: number;
+  scale: number;
+  opacity: number;
+}
+
+/**
+ * Chimney smoke: puff `i` rises from the chimney, drifts sideways on a slow
+ * curl, swells and fades. Each puff is 1/SMOKE_PUFFS of a life behind the last.
+ * `glow` (0.55–1) is the window glow, so the fire burns brighter when settled.
+ */
+export function smokePuff(i: number, t: number, glow = 0.7): Puff {
+  const age = (((t / SMOKE_LIFE + i / SMOKE_PUFFS) % 1) + 1) % 1;
+  const curl = Math.sin(age * Math.PI * 2.4 + i * 1.7);
+  const fade = Math.sin(Math.PI * age) ** 1.3;
+  return {
+    x: 0.03 + age * 0.22 + curl * 0.04 * age,
+    y: age * 0.5,
+    z: 0.02 * curl,
+    scale: 0.06 + age * 0.17,
+    opacity: fade * 0.4 * glow,
+  };
+}
+
+export const GLINTS = 22;
+
+/**
+ * Where glint `i` sparkles on the hill: a fixed spot (x, z) and a 0–1 twinkle
+ * at time `t`, only once the snow has settled (`settled` is 0–1).
+ */
+export function glint(
+  i: number,
+  t: number,
+  settled: number,
+): { x: number; z: number; twinkle: number } {
+  const angle = hash2(i, 1, 21) * Math.PI * 2;
+  const radius = 0.25 + Math.sqrt(hash2(i, 2, 21)) * 0.8;
+  const x = Math.cos(angle) * radius;
+  const z = Math.sin(angle) * radius;
+  const wave = 0.5 + 0.5 * Math.sin(t * (1.6 + hash2(i, 3, 21)) + i * 2.3);
+  return { x, z, twinkle: clamp01(settled * 1.4 - 0.3) * wave ** 3 };
 }

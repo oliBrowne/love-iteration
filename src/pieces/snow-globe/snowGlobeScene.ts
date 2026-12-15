@@ -4,13 +4,18 @@ import type { SceneSetup } from '../../three/stage';
 import {
   FLAKE_COUNT,
   FLOOR_Y,
+  GLINTS,
   GLOBE_RADIUS,
+  SMOKE_PUFFS,
   autoAgitation,
   autoTilt,
   decayAgitation,
   groundHeight,
   kickAgitation,
+  glint,
   makeFlakes,
+  settledFraction,
+  smokePuff,
   starGlow,
   stepFlake,
   windowGlow,
@@ -152,6 +157,18 @@ export const setupSnowGlobe: SceneSetup = ({
   );
   inner.add(new three.Mesh(hillGeometry, snowMaterial));
 
+  // A drift of fresh snow that thickens as the flakes settle and lifts when shaken.
+  const driftMaterial = track(
+    new three.MeshLambertMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    }),
+  );
+  const drift = new three.Mesh(hillGeometry, driftMaterial);
+  inner.add(drift);
+
   // Cottage.
   const wall = track(new three.MeshLambertMaterial({ color: 0xf3d6c0 }));
   const roofMaterial = track(
@@ -195,7 +212,46 @@ export const setupSnowGlobe: SceneSetup = ({
     track(new three.MeshBasicMaterial({ color: 0x7b4a3b })),
   );
   door.position.set(0.16, 0.11, 0.236);
-  house.add(body, roof, roofSnow, chimney, windowPane, door);
+  // Window bars, a warm doorstep light and a little rose wreath on the door.
+  const barMaterial = track(new three.MeshBasicMaterial({ color: 0x7b4a3b }));
+  const barH = new three.Mesh(
+    track(new three.PlaneGeometry(0.16, 0.014)),
+    barMaterial,
+  );
+  barH.position.set(-0.12, 0.2, 0.2365);
+  const barV = new three.Mesh(
+    track(new three.PlaneGeometry(0.014, 0.16)),
+    barMaterial,
+  );
+  barV.position.set(-0.12, 0.2, 0.2365);
+  const wreath = new three.Mesh(
+    track(new three.TorusGeometry(0.03, 0.009, 6, 16)),
+    track(new three.MeshBasicMaterial({ color: 0xe8909f })),
+  );
+  wreath.position.set(0.16, 0.16, 0.24);
+  const doorstep = new three.Mesh(
+    track(new three.BoxGeometry(0.2, 0.02, 0.07)),
+    capMaterial,
+  );
+  doorstep.position.set(0.16, 0.0, 0.26);
+  const chimneyCap = new three.Mesh(
+    track(new three.BoxGeometry(0.1, 0.025, 0.1)),
+    capMaterial,
+  );
+  chimneyCap.position.set(0.18, 0.735, -0.05);
+  house.add(
+    body,
+    roof,
+    roofSnow,
+    chimney,
+    chimneyCap,
+    windowPane,
+    barH,
+    barV,
+    door,
+    wreath,
+    doorstep,
+  );
   inner.add(house);
 
   // Window glow on the snow in front.
@@ -237,6 +293,79 @@ export const setupSnowGlobe: SceneSetup = ({
   addPine(-0.72, 0.28, 0.8);
   const topPine = addPine(0.58, 0.1, 1.15);
   topPine.visible = false;
+
+  // Chimney smoke: a few soft puffs that rise, curl and fade.
+  const smokeSprites: THREE.Sprite[] = [];
+  for (let i = 0; i < SMOKE_PUFFS; i++) {
+    const puff = new three.Sprite(
+      track(
+        new three.SpriteMaterial({
+          map: soft,
+          color: 0xe9e4f2,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+        }),
+      ),
+    );
+    inner.add(puff);
+    smokeSprites.push(puff);
+  }
+
+  // A small snowman beside the cottage, with a rose scarf.
+  const snowman = new three.Group();
+  snowman.position.set(-0.55, groundHeight(-0.55, 0.42), 0.42);
+  const bottom = new three.Mesh(
+    track(new three.SphereGeometry(0.085, 14, 10)),
+    capMaterial,
+  );
+  bottom.position.y = 0.07;
+  const head = new three.Mesh(
+    track(new three.SphereGeometry(0.055, 14, 10)),
+    capMaterial,
+  );
+  head.position.y = 0.19;
+  const scarf = new three.Mesh(
+    track(new three.TorusGeometry(0.05, 0.013, 6, 14)),
+    rimMaterial,
+  );
+  scarf.rotation.x = Math.PI / 2;
+  scarf.position.y = 0.145;
+  const nose = new three.Mesh(
+    track(new three.ConeGeometry(0.012, 0.05, 6)),
+    track(new three.MeshBasicMaterial({ color: 0xf08a3c })),
+  );
+  nose.rotation.x = Math.PI / 2;
+  nose.position.set(0, 0.195, 0.065);
+  snowman.add(bottom, head, scarf, nose);
+  snowman.rotation.y = 0.5;
+  inner.add(snowman);
+
+  // Glints on the snow that twinkle once it has settled.
+  const glintPositions = new Float32Array(GLINTS * 3);
+  const glintColors = new Float32Array(GLINTS * 3);
+  const glintGeometry = track(new three.BufferGeometry());
+  glintGeometry.setAttribute(
+    'position',
+    new three.BufferAttribute(glintPositions, 3),
+  );
+  glintGeometry.setAttribute(
+    'color',
+    new three.BufferAttribute(glintColors, 3),
+  );
+  const glintMaterial = track(
+    new three.PointsMaterial({
+      size: 0.09,
+      map: soft,
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      blending: three.AdditiveBlending,
+    }),
+  );
+  const glints = new three.Points(glintGeometry, glintMaterial);
+  glints.frustumCulled = false;
+  inner.add(glints);
 
   // The little star over the pines.
   const starSprite = new three.Sprite(
@@ -397,7 +526,32 @@ export const setupSnowGlobe: SceneSetup = ({
     }
     flakeGeometry.getAttribute('position').needsUpdate = true;
 
+    const settled = settledFraction(flakes);
+    driftMaterial.opacity = Math.min(1, settled * 1.2);
+    drift.position.y = 0.02 * settled;
+
     const glow = windowGlow(t);
+    for (let i = 0; i < smokeSprites.length; i++) {
+      const sprite = smokeSprites[i];
+      if (!sprite) continue;
+      const p = smokePuff(i, t, glow);
+      sprite.position.set(cx + 0.18 + p.x, cy + 0.76 + p.y, cz - 0.05 + p.z);
+      sprite.scale.setScalar(p.scale);
+      sprite.material.opacity = p.opacity;
+    }
+    for (let i = 0; i < GLINTS; i++) {
+      const g = glint(i, t, settled);
+      glintPositions[i * 3] = g.x;
+      glintPositions[i * 3 + 1] = groundHeight(g.x, g.z) + 0.05;
+      glintPositions[i * 3 + 2] = g.z;
+      glintColors[i * 3] =
+        glintColors[i * 3 + 1] =
+        glintColors[i * 3 + 2] =
+          g.twinkle;
+    }
+    glintGeometry.getAttribute('position').needsUpdate = true;
+    glintGeometry.getAttribute('color').needsUpdate = true;
+
     windowMaterial.color.setRGB(1, mix(0.62, 0.8, glow), mix(0.34, 0.5, glow));
     lamp.intensity = mix(0.7, 1.6, glow);
     spillMaterial.opacity = mix(0.18, 0.4, glow);
