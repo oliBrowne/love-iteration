@@ -140,7 +140,7 @@ export function stepFlake(
   }
 
   // Gentle fall, with a sway that differs per flake.
-  const fall = -(0.1 + 0.09 * f.a);
+  const fall = -(0.14 + 0.14 * f.a);
   f.vy += (fall - f.vy) * Math.min(1, step * 1.2);
   f.vx += Math.sin(t * 0.6 + f.b * 20) * 0.05 * step;
   f.vz += Math.cos(t * 0.5 + f.c * 20) * 0.05 * step;
@@ -158,20 +158,17 @@ export function stepFlake(
     f.vz +=
       (f.x * w - f.vz) * blend +
       Math.cos(t * 2.1 + f.b * 30) * stir * 0.5 * step;
-    // The lift fades near the glass, and a soft pull toward the middle keeps the
-    // snow filling the globe instead of pinning itself to the shell.
+    // Each flake is also drawn toward its own height in the globe (low, middle
+    // or high), so a shake fills the whole glass from hill to dome. A soft pull
+    // toward the middle keeps the snow off the shell.
     const reach = Math.hypot(f.x, f.y, f.z) / INNER_RADIUS;
-    const room = clamp01(1 - reach * reach * reach) * (1.15 - 0.9 * height);
+    const targetY =
+      mix(FLOOR_Y + 0.2, 1.05, f.b) + 0.25 * Math.sin(t * 1.3 + f.c * 20);
     f.vy +=
-      stir *
-      (0.9 + 1.4 * f.b) *
-      step *
-      3 *
-      room *
-      (0.6 + 0.4 * Math.sin(t * 1.7 + f.c * 9));
+      (clamp01(stir * 1.6) * (targetY - f.y) * 1.4 - f.vy * 0.2) * step * 2.2 +
+      stir * 0.6 * step * Math.sin(t * 1.7 + f.c * 9);
     const pull = stir * 2.2 * reach * reach * step;
     f.vx -= f.x * pull;
-    f.vy -= (f.y + 0.1) * pull * 0.7;
     f.vz -= f.z * pull;
   }
 
@@ -262,5 +259,5 @@ export function glint(
   const x = Math.cos(angle) * radius;
   const z = Math.sin(angle) * radius;
   const wave = 0.5 + 0.5 * Math.sin(t * (1.6 + hash2(i, 3, 21)) + i * 2.3);
-  return { x, z, twinkle: clamp01(settled * 1.4 - 0.3) * wave ** 3 };
+  return { x, z, twinkle: clamp01(settled * 1.4 - 0.3) * wave ** 2 };
 }

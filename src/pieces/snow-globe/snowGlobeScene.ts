@@ -355,7 +355,7 @@ export const setupSnowGlobe: SceneSetup = ({
   );
   const glintMaterial = track(
     new three.PointsMaterial({
-      size: 0.09,
+      size: 0.17,
       map: soft,
       vertexColors: true,
       transparent: true,
@@ -528,7 +528,7 @@ export const setupSnowGlobe: SceneSetup = ({
 
     const settled = settledFraction(flakes);
     driftMaterial.opacity = Math.min(1, settled * 1.2);
-    drift.position.y = 0.02 * settled;
+    drift.position.y = 0.045 * settled;
 
     const glow = windowGlow(t);
     for (let i = 0; i < smokeSprites.length; i++) {

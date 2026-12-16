@@ -117,6 +117,25 @@ describe('snow globe', () => {
     expect(centre / flakes.length).toBeGreaterThan(0.3);
   });
 
+  it('spreads shaken snow through the whole height and settles within the loop', () => {
+    const flakes = makeFlakes();
+    let t = 0;
+    for (let i = 0; i < 90; i++) {
+      t += 1 / 30;
+      for (const f of flakes) stepFlake(f, 1 / 30, 0.8, t);
+    }
+    const ys = flakes.map((f) => f.y).sort((a, b) => a - b);
+    expect(
+      (ys[Math.floor(ys.length * 0.9)] ?? 0) -
+        (ys[Math.floor(ys.length * 0.1)] ?? 0),
+    ).toBeGreaterThan(0.9);
+    for (let i = 0; i < 20 * 30; i++) {
+      t += 1 / 30;
+      for (const f of flakes) stepFlake(f, 1 / 30, 0, t);
+    }
+    expect(settledFraction(flakes)).toBeGreaterThan(0.6);
+  });
+
   it('counts settled flakes', () => {
     const flakes = makeFlakes(10);
     expect(settledFraction(flakes)).toBe(0);

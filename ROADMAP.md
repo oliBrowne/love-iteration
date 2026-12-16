@@ -370,7 +370,7 @@ The remaining sync and release tasks were dropped on 2026-11-13 when the project
 - [x] L326 ASCII piece: Cat asleep on a letter — Done when a cat breathes, flicks an ear, and stretches now and then.
 - [x] L327 three.js piece: Paper cranes — Done when folded cranes glide in a loose flock and scatter gently from a tap.
 - [x] L328 ASCII piece: Tea for two — Done when steam curls from two cups and the curls briefly meet.
-- [ ] L329 three.js piece: Snow globe — Done when snow swirls inside a glass globe when it is shaken by drag or tap.
+- [x] L329 three.js piece: Snow globe — Done when snow swirls inside a glass globe when it is shaken by drag or tap.
 - [ ] L330 ASCII piece: Lighthouse — Done when a beam sweeps over waves and lights a far-off boat as it passes.
 - [ ] L331 three.js piece: Jar of fireflies — Done when fireflies drift and pulse inside a glass jar with a warm glow.
 - [ ] L332 ASCII piece: Night train — Done when a train crosses a moonlit landscape with lit carriage windows.
