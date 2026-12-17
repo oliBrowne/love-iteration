@@ -4,6 +4,7 @@ import { Garden } from '../pieces/garden/Garden';
 import { CatLetter } from '../pieces/cat-letter/CatLetter';
 import { Lanterns } from '../pieces/lanterns/Lanterns';
 import { Orbit } from '../pieces/orbit/Orbit';
+import { Lighthouse } from '../pieces/lighthouse/Lighthouse';
 import { PaperBoat } from '../pieces/paper-boat/PaperBoat';
 import { SnowGlobe } from '../pieces/snow-globe/SnowGlobe';
 import { RainWindow } from '../pieces/rain-window/RainWindow';
@@ -99,6 +100,13 @@ export const pieces: readonly Piece[] = [
     medium: 'three',
     caption: 'A cottage under glass. Shake it, then watch the snow settle.',
     component: SnowGlobe,
+  },
+  {
+    id: 'lighthouse',
+    title: 'Lighthouse',
+    medium: 'ascii',
+    caption: 'A slow beam over dark water, and a small boat that answers.',
+    component: Lighthouse,
   },
 ];
 

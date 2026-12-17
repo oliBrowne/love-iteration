@@ -1,0 +1,352 @@
+import type { Field, FieldSample } from '../../ascii/field';
+import { clamp01, fbm, hash2, mix, valueNoise } from '../../ascii/helpers';
+import {
+  HORIZON,
+  LAMP,
+  PERIOD,
+  answerAt,
+  beamCover,
+  beamPower,
+  beamTargetX,
+  boatLight,
+  boatVisible,
+  boatX,
+  ellipseCover,
+  nightAt,
+  wrap,
+} from './lighthouse';
+
+type Rgb = readonly [number, number, number];
+
+const TAU = Math.PI * 2;
+const TOWER = {
+  x: LAMP.x,
+  top: 0.34,
+  base: 0.63,
+  topHalf: 0.03,
+  baseHalf: 0.05,
+};
+const STRIPE: Rgb = [208, 92, 112];
+const CREAM: Rgb = [238, 226, 208];
+const WARM: Rgb = [255, 226, 160];
+
+let frameKey = Number.NaN;
+let frameAspect = Number.NaN;
+let u = 0;
+let night = 0;
+let power = 1;
+let target = 0;
+let boatAt = 0;
+let boatSee = 0;
+let lit = 0;
+let answer = 0;
+let scale = 1;
+function prepare(t: number, aspect: number): void {
+  if (t === frameKey && aspect === frameAspect) return;
+  frameKey = t;
+  frameAspect = aspect;
+  u = wrap(t) / PERIOD;
+  night = nightAt(t);
+  power = beamPower(t);
+  target = beamTargetX(t);
+  boatAt = boatX(t);
+  boatSee = boatVisible(t);
+  lit = boatLight(t);
+  answer = answerAt(t);
+  scale = Math.min(1, aspect / 0.85);
+}
+
+function over(
+  base: FieldSample,
+  brightness: number,
+  colour: Rgb,
+  cover: number,
+): FieldSample {
+  const k = clamp01(cover);
+  return {
+    brightness: mix(base.brightness, brightness, k),
+    r: mix(base.r, colour[0], k),
+    g: mix(base.g, colour[1], k),
+    b: mix(base.b, colour[2], k),
+  };
+}
+
+function glow(
+  base: FieldSample,
+  amount: number,
+  colour: Rgb,
+  lift: number,
+): FieldSample {
+  const k = clamp01(amount);
+  return {
+    brightness: clamp01(base.brightness + lift * k),
+    r: mix(base.r, colour[0], k),
+    g: mix(base.g, colour[1], k),
+    b: mix(base.b, colour[2], k),
+  };
+}
+
+/** Dusk sky: rose at the horizon deepening to blue, with stars and a thin moon. */
+function sky(px: number, py: number): FieldSample {
+  const h = clamp01((HORIZON - py) / 0.55);
+  const haze = (1 - h) * (1 - h) * (1 - 0.4 * night);
+  let out: FieldSample = {
+    brightness: 0.26 + 0.34 * haze + 0.08 * fbm(px * 4, py * 6, 3, 5),
+    r: mix(24, 40, 1 - h) + 150 * haze,
+    g: mix(30, 48, 1 - h) + 60 * haze,
+    b: mix(66, 84, 1 - h) + 50 * haze,
+  };
+  // Stars come out as the night deepens.
+  const cell = hash2(Math.floor(px * 90), Math.floor(py * 90), 2);
+  if (cell > 0.965 && py < HORIZON - 0.04) {
+    const twinkle = 0.55 + 0.45 * Math.sin(u * TAU * 5 + cell * 90);
+    out = glow(out, night * twinkle * 0.9, [236, 236, 255], 0.5);
+  }
+  // A thin moon high on the right.
+  const mx = px - 0.3;
+  const my = py - 0.14;
+  const disc = ellipseCover(mx, my, 0.034, 0.034, 0.2);
+  const bite = ellipseCover(mx - 0.02, my + 0.008, 0.032, 0.032, 0.2);
+  const crescent = clamp01(disc - bite);
+  out = over(out, 0.85, [250, 240, 214], crescent * (0.4 + 0.6 * night));
+  out = glow(
+    out,
+    Math.exp(-((mx * mx + my * my) / 0.006)) * night,
+    [210, 214, 240],
+    0.12,
+  );
+  return out;
+}
+
+/** The sea in rows that crowd together toward the horizon, with the beam's path on it. */
+function sea(px: number, py: number): FieldSample {
+  const d = py - HORIZON;
+  const near = clamp01(d / 0.5);
+  const warp = 0.9 * fbm(px * 7, py * 18, 3, 9);
+  const row = Math.sqrt(Math.max(d, 0)) * 52 - u * TAU * 6 + warp + px * 3;
+  const crest = Math.pow(0.5 + 0.5 * Math.sin(row), 3);
+  let out: FieldSample = {
+    brightness: 0.26 + 0.1 * near + 0.18 * crest,
+    r: mix(48, 22, near) + 20 * crest,
+    g: mix(70, 42, near) + 26 * crest,
+    b: mix(112, 78, near) + 30 * crest,
+  };
+  // The sky's last rose glows along the horizon.
+  out = glow(
+    out,
+    Math.exp(-(d * d) / 0.0016) * (1 - 0.6 * night),
+    [220, 130, 130],
+    0.22,
+  );
+  // Where the beam lands the crests catch the light and glitter.
+  const spot = ellipseCover(px - target, d, 0.17, 0.05 + 0.1 * near, 0.9);
+  const path = beamCover(px, py, target);
+  const sparkle =
+    hash2(Math.floor(px * 70), Math.floor(d * 160 + u * 40), 6) > 0.8 ? 1 : 0.5;
+  out = glow(
+    out,
+    (spot * (0.35 + 0.65 * crest) * sparkle + path * 0.3) * power,
+    WARM,
+    0.55,
+  );
+  // The moon's thin path.
+  const moonPath =
+    Math.exp(-(((px - 0.3) * 18) ** 2)) * (0.4 + 0.6 * crest) * night;
+  out = glow(out, moonPath * 0.5 * clamp01(d / 0.02), [226, 224, 236], 0.2);
+  return out;
+}
+
+/** A dark rock and the striped tower, lit by the lamp's glow from within. */
+function lighthouse(base: FieldSample, px: number, py: number): FieldSample {
+  let out = base;
+  // The rock.
+  const rockTop =
+    0.62 +
+    0.03 * fbm(px * 30, 0.5, 3, 11) -
+    0.12 * Math.max(0, 1 - Math.abs(px - TOWER.x) / 0.16) ** 1.5;
+  if (py > rockTop && Math.abs(px - TOWER.x) < 0.19 && py < 0.7) {
+    const edge = 1 - Math.abs(px - TOWER.x) / 0.19;
+    const grain = fbm(px * 40, py * 40, 3, 12);
+    out = over(
+      out,
+      0.14 + 0.14 * grain,
+      [34 + 30 * grain, 34 + 24 * grain, 46 + 20 * grain],
+      clamp01(edge * 12),
+    );
+    // Foam where the water meets it.
+    out = glow(
+      out,
+      clamp01(1 - (py - rockTop - 0.055) / 0.01) * edge * 0.5,
+      [230, 236, 244],
+      0.3,
+    );
+  }
+  // The tower.
+  const k = clamp01((py - TOWER.top) / (TOWER.base - TOWER.top));
+  const half = mix(TOWER.topHalf, TOWER.baseHalf, k);
+  const dx = px - TOWER.x;
+  if (py > TOWER.top && py < TOWER.base && Math.abs(dx) < half) {
+    const stripe = Math.floor((py - TOWER.top) / 0.045) % 2 === 0;
+    const colour = stripe ? STRIPE : CREAM;
+    const n = dx / half;
+    // Light falls from the beam side (right), so the left of the tower is in shade.
+    const shade = 0.55 + 0.45 * clamp01(0.5 + 0.7 * n);
+    const rim = clamp01(1 - (half - Math.abs(dx)) / 0.006);
+    out = over(
+      out,
+      (0.5 + 0.3 * shade) * (1 - 0.15 * night),
+      [colour[0] * shade, colour[1] * shade, colour[2] * shade],
+      clamp01((half - Math.abs(dx)) / 0.004),
+    );
+    out = glow(out, rim * (n > 0 ? 0.5 : 0.15) * power, WARM, 0.15);
+    // A small door and a window.
+    if (py > 0.58 && Math.abs(dx + 0.002) < 0.009)
+      out = over(out, 0.24, [88, 52, 56], 1);
+    if (Math.abs(py - 0.5) < 0.008 && Math.abs(dx) < 0.006)
+      out = over(out, 0.8, WARM, 1);
+  }
+  // The gallery rail and the lantern room.
+  const galleryY = TOWER.top - 0.01;
+  if (Math.abs(py - galleryY) < 0.005 && Math.abs(px - TOWER.x) < 0.048)
+    out = over(out, 0.2, [48, 44, 56], 1);
+  const room = ellipseCover(
+    px - TOWER.x,
+    py - (TOWER.top - 0.04),
+    0.026,
+    0.026,
+    0.3,
+  );
+  const flicker = 0.92 + 0.08 * Math.sin(u * TAU * 11);
+  out = over(out, 0.95 * flicker, [255, 240, 190], room * power);
+  // The roof and its tip.
+  const roofK = clamp01((TOWER.top - 0.065 - py) / 0.05);
+  if (
+    py < TOWER.top - 0.064 &&
+    py > TOWER.top - 0.118 &&
+    Math.abs(px - TOWER.x) < 0.034 * (1 - roofK)
+  )
+    out = over(out, 0.3, [96, 52, 70], 1);
+  // The glow around the lamp.
+  const d2 = (px - LAMP.x) ** 2 + (py - LAMP.y) ** 2;
+  out = glow(out, Math.exp(-d2 / 0.0012) * power * 0.9, WARM, 0.5);
+  out = glow(out, Math.exp(-d2 / 0.012) * power * 0.35, [255, 200, 150], 0.2);
+  return out;
+}
+
+/** The beam through the evening air, with dust in it. */
+function beam(base: FieldSample, px: number, py: number): FieldSample {
+  const c = beamCover(px, py, target);
+  if (c < 0.01) return base;
+  const dust = 0.7 + 0.3 * valueNoise(px * 60 + u * 20, py * 60, 7);
+  const amount = c * dust * power * (0.7 + 0.3 * night);
+  return glow(base, amount, [255, 238, 190], 0.7);
+}
+
+/** The far boat: hull, sail, a lantern, and a faint reflection. It brightens when the beam finds it. */
+function boat(base: FieldSample, px: number, py: number): FieldSample {
+  if (boatSee <= 0.001) return base;
+  let out = base;
+  const bx = (px - boatAt) * 0.45;
+  const by = (py - (HORIZON + 0.03)) * 0.45;
+  const dusk = 0.5 + 0.5 * lit;
+  // Reflection: a short dim streak under the hull.
+  const refl = ellipseCover(bx, by - 0.02, 0.01, 0.022, 0.8) * boatSee;
+  out = glow(out, refl * (0.15 + 0.5 * lit), WARM, 0.2);
+  // Hull.
+  const hullW = 0.03 * (1 - clamp01(by / 0.012) * 0.35);
+  if (by > -0.002 && by < 0.012 && Math.abs(bx) < hullW)
+    out = over(
+      out,
+      0.22 + 0.5 * lit,
+      [70 + 150 * lit, 52 + 120 * lit, 62 + 100 * lit],
+      boatSee,
+    );
+  // Sail: a tall triangle leaning to the stern, with a smaller jib.
+  const sailK = clamp01(-by / 0.05);
+  if (by < -0.002 && by > -0.052 && Math.abs(bx + 0.004) < 0.018 * (1 - sailK))
+    out = over(
+      out,
+      0.3 + 0.6 * lit,
+      [200 * dusk + 40, 190 * dusk + 36, 190 * dusk + 40],
+      boatSee,
+    );
+  const jibK = clamp01(-by / 0.034);
+  if (
+    by < -0.002 &&
+    by > -0.034 &&
+    bx > 0.008 &&
+    bx < 0.008 + 0.016 * (1 - jibK)
+  )
+    out = over(
+      out,
+      0.3 + 0.5 * lit,
+      [226 * dusk + 20, 150 * dusk + 20, 160 * dusk + 24],
+      boatSee,
+    );
+  // The lantern at the masthead.
+  const lx = bx + 0.004;
+  const ly = by + 0.056;
+  out = glow(
+    out,
+    Math.exp(-(lx * lx + ly * ly) / 0.00004) * boatSee,
+    [255, 232, 180],
+    0.5,
+  );
+  // A glow of light around the whole boat when the beam is on it.
+  out = glow(
+    out,
+    Math.exp(-(bx * bx + (by + 0.02) ** 2) / 0.0016) * lit * 0.8,
+    WARM,
+    0.35,
+  );
+  // The boat answers: a rose flash at its lantern with a ring and sparkles.
+  if (answer > 0.01) {
+    const ring = Math.abs(
+      Math.hypot(lx, ly * 1.1) - (0.02 + 0.03 * (1 - answer)),
+    );
+    out = glow(
+      out,
+      clamp01(1 - ring / 0.004) * answer * 0.9,
+      [255, 190, 200],
+      0.5,
+    );
+    out = glow(
+      out,
+      Math.exp(-(lx * lx + ly * ly) / 0.0003) * answer,
+      [255, 170, 190],
+      0.5,
+    );
+    for (let i = 0; i < 6; i++) {
+      const phase = (u * 12 + hash2(i, 3, 5)) % 1;
+      const sx = (hash2(i, 4, 5) - 0.5) * 0.07;
+      const sy = -phase * 0.05;
+      const d = Math.hypot(lx - sx, ly - 0.0 - sy);
+      if (d < 0.007)
+        out = glow(
+          out,
+          clamp01((0.007 - d) / 0.004) * answer * Math.sin(phase * Math.PI),
+          [255, 236, 214],
+          0.5,
+        );
+    }
+  }
+  return out;
+}
+
+/** A lighthouse beam sweeping the sea at dusk, lighting a far-off boat as it passes. */
+export const lighthouseField: Field = (x, y, t, aspect) => {
+  prepare(t, aspect);
+  const px = ((x - 0.5) * aspect) / scale;
+  const py = (y - 0.5) / scale + 0.5;
+  let sample = py < HORIZON ? sky(px, py) : sea(px, py);
+  sample = beam(sample, px, py);
+  sample = boat(sample, px, py);
+  sample = lighthouse(sample, px, py);
+  const vignette = clamp01(1.15 - Math.hypot(x - 0.5, (y - 0.5) * 0.9) * 1.1);
+  return {
+    brightness: clamp01(sample.brightness * (0.55 + 0.45 * vignette)),
+    r: sample.r * (0.6 + 0.4 * vignette),
+    g: sample.g * (0.6 + 0.4 * vignette),
+    b: sample.b * (0.6 + 0.4 * vignette),
+  };
+};
