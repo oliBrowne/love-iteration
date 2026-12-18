@@ -100,6 +100,29 @@ export function answerAt(t: number): number {
   return clamp01((boatLight(t - 0.3) - 0.35) * 1.6);
 }
 
+export const GULL_COUNT = 3;
+
+/** Gulls cross from right to left late in the loop and are gone before it restarts. */
+export function gullFlight(t: number): {
+  x: number;
+  y: number;
+  flap: number;
+  visible: number;
+} {
+  const time = wrap(t);
+  const k = clamp01((time - 27) / 8);
+  const edge = (v: number) => v * v * (3 - 2 * v);
+  return {
+    x: mix(0.75, -0.55, k),
+    y: 0.2 + 0.05 * Math.sin(k * Math.PI * 2),
+    flap: time * 7,
+    visible:
+      k <= 0 || k >= 1
+        ? 0
+        : edge(clamp01(k / 0.12)) * edge(clamp01((1 - k) / 0.12)),
+  };
+}
+
 /** A composed moment for reduced motion: the beam is on the boat. */
 export const STILL_TIME = 19.9;
 
@@ -128,7 +151,7 @@ export function beamCover(px: number, py: number, targetX: number): number {
   const along = (vx * dx + vy * dy) / (len * len);
   if (along < 0 || along > 1.08) return 0;
   const perp = (vx * dy - vy * dx) / len;
-  const half = 0.012 + 0.03 * along;
+  const half = 0.008 + 0.018 * along;
   const side = Math.exp(-((perp / half) ** 2));
   const reach = 1 - clamp01((along - 0.92) / 0.16);
   return side * (1 - 0.45 * along) * reach;

@@ -9,6 +9,7 @@ import {
   boatLight,
   boatVisible,
   boatX,
+  gullFlight,
   nightAt,
   SWEEP_SECONDS,
   HORIZON,
@@ -16,6 +17,13 @@ import {
 import { lighthouseField } from './lighthouseField';
 
 describe('lighthouse timeline', () => {
+  it('sends gulls across late in the loop and clears them at the seam', () => {
+    expect(gullFlight(5).visible).toBe(0);
+    expect(gullFlight(PERIOD - 0.5).visible).toBe(0);
+    expect(gullFlight(31).visible).toBe(1);
+    expect(gullFlight(34).x).toBeLessThan(gullFlight(28).x);
+    expect(gullFlight(Number.NaN).visible).toBe(0);
+  });
   it('has a sweep that divides the loop, so the beam has no seam', () => {
     expect(PERIOD % SWEEP_SECONDS).toBe(0);
     expect(beamTargetX(PERIOD + 2)).toBeCloseTo(beamTargetX(2));
