@@ -57,7 +57,8 @@ function prepare(t: number, aspect: number): void {
   boatSee = boatVisible(t);
   lit = boatLight(t);
   answer = answerAt(t);
-  scale = Math.min(1, aspect / 0.85);
+  // Narrow screens zoom in a little (never below 0.7) so the tower and boat stay readable.
+  scale = Math.max(0.7, Math.min(1, aspect / 0.85));
 }
 
 function over(
@@ -135,6 +136,17 @@ function sea(px: number, py: number): FieldSample {
     g: mix(88, 56, near) + 36 * crest,
     b: mix(136, 100, near) + 40 * crest,
   };
+  // Long swells roll in under the near water and lift it, with foam on their tops.
+  const swell = 0.5 + 0.5 * Math.sin(d * 22 - u * TAU * 3 + px * 2.2 + warp);
+  const lift = Math.pow(swell, 4) * near;
+  out = glow(out, lift * 0.55, [120, 156, 206], 0.3);
+  const fleck = valueNoise(px * 55 + u * 30, d * 95, 4);
+  out = glow(
+    out,
+    clamp01((fleck - 0.72) * 5) * lift * 1.2 * near,
+    [236, 242, 250],
+    0.45,
+  );
   // The sky's last rose glows along the horizon.
   out = glow(
     out,
@@ -258,8 +270,8 @@ function beam(base: FieldSample, px: number, py: number): FieldSample {
 function boat(base: FieldSample, px: number, py: number): FieldSample {
   if (boatSee <= 0.001) return base;
   let out = base;
-  const bx = (px - boatAt) * 0.4;
-  const by = (py - (HORIZON + 0.03)) * 0.4;
+  const bx = (px - boatAt) * 0.33;
+  const by = (py - (HORIZON + 0.03)) * 0.33;
   const dusk = 0.5 + 0.5 * lit;
   // Reflection: a short dim streak under the hull.
   const refl = ellipseCover(bx, by - 0.02, 0.01, 0.022, 0.8) * boatSee;
@@ -345,6 +357,51 @@ function boat(base: FieldSample, px: number, py: number): FieldSample {
   return out;
 }
 
+/** A small buoy in the near water: it bobs on the swell and blinks a rose light, out of step with the beam. */
+function buoy(base: FieldSample, px: number, py: number): FieldSample {
+  const bob = 0.006 * Math.sin(u * TAU * 3 + 1.3);
+  const bx = (px - 0.17) * 0.7;
+  const by = (py - (0.77 + bob)) * 0.7;
+  let out = base;
+  // A faint reflection under it.
+  out = glow(
+    out,
+    ellipseCover(bx, by - 0.03, 0.012, 0.03, 0.9) * 0.25,
+    [255, 170, 190],
+    0.15,
+  );
+  // Rose body with a cream band, and a thin mast.
+  if (
+    by > -0.012 &&
+    by < 0.012 &&
+    Math.abs(bx) < 0.02 * (1 - 0.5 * (by / 0.012))
+  )
+    out = over(
+      out,
+      Math.abs(by) < 0.003 ? 0.85 : 0.55,
+      Math.abs(by) < 0.003 ? CREAM : STRIPE,
+      1,
+    );
+  if (by < -0.012 && by > -0.04 && Math.abs(bx) < 0.0035)
+    out = over(out, 0.5, [150, 120, 130], 1);
+  // The light blinks twice every few seconds.
+  const blink = Math.max(
+    Math.pow(Math.max(0, Math.sin(u * TAU * 8)), 6),
+    0.6 * Math.pow(Math.max(0, Math.sin(u * TAU * 8 + 0.9)), 6),
+  );
+  const lx = bx;
+  const ly = by + 0.044;
+  const flare = Math.exp(-(lx * lx + ly * ly) / 0.00006);
+  out = glow(out, flare * (0.35 + 0.65 * blink), [255, 180, 196], 0.55);
+  out = glow(
+    out,
+    Math.exp(-(lx * lx + ly * ly) / 0.0016) * blink * 0.5,
+    [255, 150, 176],
+    0.25,
+  );
+  return out;
+}
+
 /** A thin bright seam where the sea meets the sky. */
 function horizonLine(base: FieldSample, py: number): FieldSample {
   const k = clamp01(1 - Math.abs(py - HORIZON) / 0.005);
@@ -360,16 +417,20 @@ function gulls(base: FieldSample, px: number, py: number): FieldSample {
     const gx = (px - g.x + i * 0.16) / (1 - 0.18 * i);
     const gy = py - (g.y + i * 0.05 + 0.012 * Math.sin(g.flap * 0.5 + i));
     const wing = Math.abs(gx);
-    if (wing > 0.05) continue;
+    if (wing > 0.06) continue;
+    // An M-shaped gull: wings rise from a low body to a peak, then droop at the tips.
     const arch = (g.flap + i * 1.7) % TAU;
-    const lift = (0.55 + 0.45 * Math.sin(arch)) * 0.04;
-    const line = gy + lift * (1 - wing / 0.05) - 0.002;
-    if (Math.abs(line) < 0.007) {
+    const spread = 0.55 + 0.45 * Math.sin(arch);
+    const w = wing / 0.03;
+    const shape = w < 1 ? w : Math.max(0, 2 - w);
+    const line = gy + 0.034 * spread * shape - 0.004;
+    const thick = 0.0085 - 0.005 * clamp01(wing / 0.06);
+    if (Math.abs(line) < thick) {
       const near = clamp01(beamCover(px, py, target) * 6);
       out = over(
         out,
-        0.62 + 0.35 * near,
-        [230 + 20 * near, 226 + 10 * near, 232],
+        0.7 + 0.3 * near,
+        [236 + 14 * near, 232 + 8 * near, 236],
         g.visible,
       );
     }
@@ -385,6 +446,7 @@ export const lighthouseField: Field = (x, y, t, aspect) => {
   let sample = py < HORIZON ? sky(px, py) : sea(px, py);
   sample = beam(sample, px, py);
   sample = boat(sample, px, py);
+  sample = buoy(sample, px, py);
   sample = horizonLine(sample, py);
   sample = gulls(sample, px, py);
   sample = lighthouse(sample, px, py);
