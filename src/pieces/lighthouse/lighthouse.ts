@@ -151,7 +151,7 @@ export function beamCover(px: number, py: number, targetX: number): number {
   const along = (vx * dx + vy * dy) / (len * len);
   if (along < 0 || along > 1.08) return 0;
   const perp = (vx * dy - vy * dx) / len;
-  const half = 0.008 + 0.018 * along;
+  const half = 0.005 + 0.011 * along;
   const side = Math.exp(-((perp / half) ** 2));
   const reach = 1 - clamp01((along - 0.92) / 0.16);
   return side * (1 - 0.45 * along) * reach;

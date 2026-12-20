@@ -61,6 +61,13 @@ function prepare(t: number, aspect: number): void {
   scale = Math.max(0.7, Math.min(1, aspect / 0.85));
 }
 
+/** 1 away from the boat, dropping toward 0.2 right on it, so the beam never hides its hull and sail. */
+function clearOfBoat(px: number, py: number): number {
+  const bx = (px - boatAt) / 0.07;
+  const by = (py - (HORIZON + 0.0)) / 0.1;
+  return 1 - 0.8 * Math.exp(-(bx * bx + by * by)) * boatSee;
+}
+
 function over(
   base: FieldSample,
   brightness: number,
@@ -155,13 +162,15 @@ function sea(px: number, py: number): FieldSample {
     0.22,
   );
   // Where the beam lands the crests catch the light and glitter.
-  const spot = ellipseCover(px - target, d, 0.17, 0.05 + 0.1 * near, 0.9);
+  const spot = ellipseCover(px - target, d, 0.12, 0.04 + 0.08 * near, 0.9);
   const path = beamCover(px, py, target);
   const sparkle =
     hash2(Math.floor(px * 70), Math.floor(d * 160 + u * 40), 6) > 0.8 ? 1 : 0.5;
   out = glow(
     out,
-    (spot * (0.35 + 0.65 * crest) * sparkle + path * 0.3) * power,
+    (spot * (0.35 + 0.65 * crest) * sparkle + path * 0.25) *
+      power *
+      clearOfBoat(px, py),
     WARM,
     0.55,
   );
@@ -202,16 +211,27 @@ function lighthouse(base: FieldSample, px: number, py: number): FieldSample {
   const half = mix(TOWER.topHalf, TOWER.baseHalf, k);
   const dx = px - TOWER.x;
   if (py > TOWER.top && py < TOWER.base && Math.abs(dx) < half) {
-    const stripe = Math.floor((py - TOWER.top) / 0.05) % 2 === 0;
-    const colour = stripe ? STRIPE : CREAM;
+    const band = (py - TOWER.top) / 0.05;
+    const stripe = Math.floor(band) % 2 === 0;
+    // Stripe edges blend softly so the tower reads as a rounded form.
+    const blend = clamp01(Math.abs(band - Math.round(band)) / 0.12);
+    const colour: Rgb = stripe ? STRIPE : CREAM;
+    const other: Rgb = stripe ? CREAM : STRIPE;
+    const mixed: Rgb = [
+      mix(other[0], colour[0], 0.5 + 0.5 * blend),
+      mix(other[1], colour[1], 0.5 + 0.5 * blend),
+      mix(other[2], colour[2], 0.5 + 0.5 * blend),
+    ];
     const n = dx / half;
-    // Light falls from the beam side (right), so the left of the tower is in shade.
-    const shade = 0.55 + 0.45 * clamp01(0.5 + 0.7 * n);
+    // Light falls from the beam side (right), so the left of the tower is in shade; it rounds off at the edges.
+    const shade = (0.5 + 0.5 * clamp01(0.5 + 0.6 * n)) * (1 - 0.18 * n * n);
     const rim = clamp01(1 - (half - Math.abs(dx)) / 0.006);
     out = over(
       out,
-      (stripe ? 0.56 : 0.9) * (0.72 + 0.28 * shade) * (1 - 0.1 * night),
-      [colour[0] * shade, colour[1] * shade, colour[2] * shade],
+      mix(stripe ? 0.73 : 0.56, stripe ? 0.56 : 0.9, 0.5 + 0.5 * blend) *
+        (0.72 + 0.28 * shade) *
+        (1 - 0.1 * night),
+      [mixed[0] * shade, mixed[1] * shade, mixed[2] * shade],
       clamp01((half - Math.abs(dx)) / 0.004),
     );
     out = glow(out, rim * (n > 0 ? 0.5 : 0.15) * power, WARM, 0.15);
@@ -262,8 +282,13 @@ function beam(base: FieldSample, px: number, py: number): FieldSample {
   const c = beamCover(px, py, target);
   if (c < 0.01) return base;
   const dust = 0.7 + 0.3 * valueNoise(px * 60 + u * 20, py * 60, 7);
-  const amount = Math.min(1, c * 1.6) * dust * power * (0.75 + 0.25 * night);
-  return glow(base, amount, [255, 240, 196], 0.85);
+  const amount =
+    Math.min(1, c * 1.3) *
+    dust *
+    power *
+    (0.75 + 0.25 * night) *
+    clearOfBoat(px, py);
+  return glow(base, amount, [255, 240, 196], 0.7);
 }
 
 /** The far boat: hull, sail, a lantern, and a faint reflection. It brightens when the beam finds it. */
@@ -319,7 +344,7 @@ function boat(base: FieldSample, px: number, py: number): FieldSample {
   // A glow of light around the whole boat when the beam is on it.
   out = glow(
     out,
-    Math.exp(-(bx * bx + (by + 0.02) ** 2) / 0.0016) * lit * 0.8,
+    Math.exp(-(bx * bx + (by + 0.02) ** 2) / 0.0016) * lit * 0.4,
     WARM,
     0.35,
   );
@@ -336,7 +361,7 @@ function boat(base: FieldSample, px: number, py: number): FieldSample {
     );
     out = glow(
       out,
-      Math.exp(-(lx * lx + ly * ly) / 0.0003) * answer,
+      Math.exp(-(lx * lx + ly * ly) / 0.00012) * answer,
       [255, 170, 190],
       0.5,
     );

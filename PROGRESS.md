@@ -2105,3 +2105,9 @@
 - Verified: typecheck, lint, vitest, format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px and 1100px (~4s, ~20s, ~31s) and with reduced motion at 320px: no horizontal overflow, no console errors. The L330 box stays unchecked: the beam through the air is still a broad bright smear that hides the boat on a phone, and the tower is a little blocky.
 - Next: L330 pass 4 — thin the beam and dim it where it crosses the boat so the hull and sail read, soften the tower shapes, re-check 320px and reduced motion, then tick the box if it meets the craft bar.
 - Blockers: none. Today's target was 3 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run (a piece spans several runs), so this run did one pass on L330 only.
+
+## 2026-12-20 — L330: Lighthouse (pass 4 of several)
+- Changed: the beam through the air is much thinner, and both the beam and the sea glitter dim right where they cross the boat so its hull and sail are not buried. The glow around the lit boat and its rose answer flash are smaller. The tower is rounder: stripe edges blend softly and the shading falls off toward the sides.
+- Verified: typecheck, lint, vitest (pieces, ascii, gallery), format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px (~4s, ~20s) and 1100px (~20s) and with reduced motion at 320px: no horizontal overflow, no console errors. The L330 box stays unchecked: on a phone the boat is only a few characters wide, so its hull and sail still do not read clearly.
+- Next: L330 pass 5 — make the boat larger or enlarge its detail on narrow screens, check the lit moment at 320px, then tick the box if it meets the craft bar.
+- Blockers: none. Today's target was 2 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run (a piece spans several runs), so this run did one pass on L330 only.
