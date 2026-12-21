@@ -43,6 +43,7 @@ let boatSee = 0;
 let lit = 0;
 let answer = 0;
 let scale = 1;
+let boatZoom = 1;
 let gullTime = 0;
 function prepare(t: number, aspect: number): void {
   if (t === frameKey && aspect === frameAspect) return;
@@ -59,12 +60,14 @@ function prepare(t: number, aspect: number): void {
   answer = answerAt(t);
   // Narrow screens zoom in a little (never below 0.7) so the tower and boat stay readable.
   scale = Math.max(0.7, Math.min(1, aspect / 0.85));
+  // On phones the boat grows too (up to 1.6x), so its hull and sail still read.
+  boatZoom = 1 + (1 - scale) * 2;
 }
 
 /** 1 away from the boat, dropping toward 0.2 right on it, so the beam never hides its hull and sail. */
 function clearOfBoat(px: number, py: number): number {
-  const bx = (px - boatAt) / 0.07;
-  const by = (py - (HORIZON + 0.0)) / 0.1;
+  const bx = (px - boatAt) / (0.07 * boatZoom);
+  const by = (py - HORIZON) / (0.1 * boatZoom);
   return 1 - 0.8 * Math.exp(-(bx * bx + by * by)) * boatSee;
 }
 
@@ -295,8 +298,8 @@ function beam(base: FieldSample, px: number, py: number): FieldSample {
 function boat(base: FieldSample, px: number, py: number): FieldSample {
   if (boatSee <= 0.001) return base;
   let out = base;
-  const bx = (px - boatAt) * 0.33;
-  const by = (py - (HORIZON + 0.03)) * 0.33;
+  const bx = ((px - boatAt) * 0.33) / boatZoom;
+  const by = ((py - (HORIZON + 0.03 * boatZoom)) * 0.33) / boatZoom;
   const dusk = 0.5 + 0.5 * lit;
   // Reflection: a short dim streak under the hull.
   const refl = ellipseCover(bx, by - 0.02, 0.01, 0.022, 0.8) * boatSee;

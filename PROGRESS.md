@@ -2111,3 +2111,9 @@
 - Verified: typecheck, lint, vitest (pieces, ascii, gallery), format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px (~4s, ~20s) and 1100px (~20s) and with reduced motion at 320px: no horizontal overflow, no console errors. The L330 box stays unchecked: on a phone the boat is only a few characters wide, so its hull and sail still do not read clearly.
 - Next: L330 pass 5 — make the boat larger or enlarge its detail on narrow screens, check the lit moment at 320px, then tick the box if it meets the craft bar.
 - Blockers: none. Today's target was 2 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run (a piece spans several runs), so this run did one pass on L330 only.
+
+## 2026-12-21 — L330: Lighthouse (pass 5, finished)
+- Changed: on narrow screens the boat now grows up to 1.6x along with its glow and the beam-clearing zone, so the hull, sail and masthead lantern read clearly on a phone. With the earlier passes (striped tower, thin beam that spares the boat, swells and foam, buoy, gulls, reduced-motion still) the piece meets the craft bar, so the L330 box is ticked.
+- Verified: typecheck, lint, vitest (pieces, ascii, gallery), format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px (~20s) and 1100px (~20s) and with reduced motion at 320px: no horizontal overflow, no console errors.
+- Next: L331 — three.js piece, a jar of fireflies that drift and pulse inside a glass jar with a warm glow.
+- Blockers: none. Today's target was 3 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run (a piece spans several runs), so this run did one task only.
