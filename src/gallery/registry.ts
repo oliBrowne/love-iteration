@@ -4,6 +4,7 @@ import { Garden } from '../pieces/garden/Garden';
 import { CatLetter } from '../pieces/cat-letter/CatLetter';
 import { Lanterns } from '../pieces/lanterns/Lanterns';
 import { Orbit } from '../pieces/orbit/Orbit';
+import { Fireflies } from '../pieces/fireflies/Fireflies';
 import { Lighthouse } from '../pieces/lighthouse/Lighthouse';
 import { PaperBoat } from '../pieces/paper-boat/PaperBoat';
 import { SnowGlobe } from '../pieces/snow-globe/SnowGlobe';
@@ -107,6 +108,13 @@ export const pieces: readonly Piece[] = [
     medium: 'ascii',
     caption: 'A slow beam over dark water, and a small boat that answers.',
     component: Lighthouse,
+  },
+  {
+    id: 'fireflies',
+    title: 'Jar of fireflies',
+    medium: 'three',
+    caption: 'Small lights blink alone, then, for a moment, together.',
+    component: Fireflies,
   },
 ];
 
