@@ -116,3 +116,26 @@ export function lidLift(t: number): number {
   const down = easeInOut(clamp01((time - 22) / 2));
   return up * (1 - down);
 }
+
+/**
+ * A moth that circles the jar, drawn toward the light. It loops on the same
+ * 36s cycle and comes closer as the glow builds.
+ */
+export function mothPosition(t: number): Pos & { flap: number } {
+  const time = loopTime(t);
+  const turn = (time / LOOP) * Math.PI * 4;
+  const near = syncAmount(t);
+  const radius = mix(2.3, 1.35, near) + 0.12 * Math.sin(turn * 2.5);
+  return {
+    x: Math.cos(turn) * radius,
+    y: mix(0.2, 0.6, near) + 0.35 * Math.sin(turn * 1.5),
+    z: Math.sin(turn) * radius * 0.5 + 0.9,
+    flap: 0.5 + 0.5 * Math.sin(t * 22),
+  };
+}
+
+/** A small sideways wobble of the jar after a tap: 0 at rest, fades in ~2s. */
+export function jarWobble(since: number): number {
+  if (!(since >= 0)) return 0;
+  return Math.exp(-since * 2.4) * Math.sin(since * 14) * 0.05;
+}

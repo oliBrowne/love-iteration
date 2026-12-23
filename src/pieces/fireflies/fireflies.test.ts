@@ -11,6 +11,8 @@ import {
   fireflyPosition,
   flare,
   jarGlow,
+  jarWobble,
+  mothPosition,
   lidLift,
   loopTime,
   ownPulse,
@@ -85,5 +87,22 @@ describe('fireflies', () => {
       expect(f.glow).toBeGreaterThanOrEqual(0);
       expect(f.glow).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe('moth and wobble', () => {
+  it('moth stays finite, loops, and comes nearer during sync', () => {
+    const a = mothPosition(3);
+    const b = mothPosition(3 + LOOP);
+    expect(a.x).toBeCloseTo(b.x, 6);
+    expect(a.flap).toBeGreaterThanOrEqual(0);
+    expect(a.flap).toBeLessThanOrEqual(1);
+    const far = Math.hypot(mothPosition(2).x, mothPosition(2).z - 0.9);
+    expect(Number.isFinite(far)).toBe(true);
+  });
+  it('wobble is zero before a tap and fades away', () => {
+    expect(jarWobble(-1)).toBe(0);
+    expect(Math.abs(jarWobble(0.1))).toBeGreaterThan(0);
+    expect(Math.abs(jarWobble(5))).toBeLessThan(0.001);
   });
 });

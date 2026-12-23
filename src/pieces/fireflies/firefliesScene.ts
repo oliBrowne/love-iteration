@@ -11,7 +11,9 @@ import {
   fireflyPosition,
   flare,
   jarGlow,
+  jarWobble,
   lidLift,
+  mothPosition,
 } from './fireflies';
 
 function dotTexture(three: typeof THREE): THREE.CanvasTexture {
@@ -324,6 +326,68 @@ export const setupFireflies: SceneSetup = ({
   far.frustumCulled = false;
   scene.add(far);
 
+  // Low mist that softens the horizon.
+  const mistMaterial = track(
+    new three.SpriteMaterial({
+      map: soft,
+      color: 0xb69ac4,
+      transparent: true,
+      opacity: 0.22,
+      depthWrite: false,
+    }),
+  );
+  const mists: THREE.Sprite[] = [];
+  for (let i = 0; i < 7; i++) {
+    const mist = new three.Sprite(mistMaterial);
+    mist.scale.set(7, 1.3, 1);
+    mist.position.set((i - 3) * 2.6, -1.35 + hash2(i, 1, 61) * 0.3, -5);
+    scene.add(mist);
+    mists.push(mist);
+  }
+
+  // A moth drawn to the light: two wings that flap and a dark body.
+  const mothMaterial = track(
+    new three.MeshBasicMaterial({
+      color: 0xe9dcc8,
+      side: three.DoubleSide,
+      transparent: true,
+      opacity: 0.85,
+    }),
+  );
+  const wingGeometry = track(new three.CircleGeometry(0.07, 8));
+  const moth = new three.Group();
+  const wings = [-1, 1].map((side) => {
+    const wing = new three.Mesh(wingGeometry, mothMaterial);
+    wing.scale.set(1, 0.6, 1);
+    wing.position.x = side * 0.06;
+    moth.add(wing);
+    return { wing, side };
+  });
+  const mothBody = new three.Mesh(
+    track(new three.SphereGeometry(0.02, 6, 5)),
+    bodyMaterial,
+  );
+  mothBody.scale.set(0.8, 1.6, 0.8);
+  moth.add(mothBody);
+  scene.add(moth);
+
+  // A second, fainter glass streak low on the jar.
+  const shine2 = new three.Mesh(
+    track(new three.PlaneGeometry(0.05, 0.5)),
+    track(
+      new three.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.22,
+        depthWrite: false,
+      }),
+    ),
+  );
+  shine2.position.set(-0.7, -0.45, 0.55);
+  shine2.rotation.y = -0.8;
+  shine2.renderOrder = 6;
+  jar.add(shine2);
+
   // Tap flares the fireflies.
   const canvas = renderer.domElement;
   let tappedAt = -100;
@@ -361,6 +425,17 @@ export const setupFireflies: SceneSetup = ({
     farGeometry.getAttribute('position').needsUpdate = true;
     farGeometry.getAttribute('color').needsUpdate = true;
 
+    jar.rotation.z = jarWobble(t - tappedAt);
+    const m = mothPosition(t);
+    moth.position.set(m.x, m.y, m.z);
+    moth.lookAt(camera.position);
+    for (const { wing, side } of wings) {
+      wing.rotation.y = side * (0.2 + 1.0 * m.flap);
+    }
+    for (let i = 0; i < mists.length; i++) {
+      const mist = mists[i];
+      if (mist) mist.position.x = (i - 3) * 2.6 + Math.sin(t * 0.15 + i) * 0.5;
+    }
     haloMaterial.opacity = mix(0.12, 0.6, glow);
     spillMaterial.opacity = mix(0.12, 0.55, glow);
     lamp.intensity = mix(0.4, 2.2, glow);
