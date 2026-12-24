@@ -2129,3 +2129,9 @@
 - Verified: typecheck, lint, vitest (pieces, gallery; new moth/wobble tests), format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px and 1100px (~15s) and with reduced motion at 320px: no horizontal overflow, no console errors. The L331 box stays unchecked: the ground's far edge is still a hard dark band against the lit sky, the tap wobble and lid lift were not photographed, and the synced glow could be tighter.
 - Next: L331 pass 3 — fade the ground into the mist (gradient/fog on the ground plane), check the lid-lift and tap flare/wobble moments, add a dragonfly or reflection detail, then tick the box if it meets the craft bar.
 - Blockers: none. Today's target was 3 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run (a piece spans several runs), so this run did one pass on L331 only.
+
+## 2026-12-24 — L331: Jar of fireflies (pass 3 of several)
+- Changed: the meadow ground now fades from blue into the horizon mist at its far edge (vertex-coloured ground plane), so the hard dark band against the lit sky is much softer on both phone and desktop.
+- Verified: typecheck, lint, vitest (pieces, gallery), format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px (~3s, ~20s with a tap during the lid lift) and 1100px (~20s) and with reduced motion at 320px: no horizontal overflow, no console errors. The L331 box stays unchecked: a faint edge remains where the ground meets the hills, and there are still few small second-look details (dragonfly, glass reflections of the glow).
+- Next: L331 pass 4 — add a dragonfly or reflection detail, tighten the synced glow, check the tap flare once more, then tick the box if it meets the craft bar.
+- Blockers: none. Today's target was 1 task, so this run did one pass on L331 only.

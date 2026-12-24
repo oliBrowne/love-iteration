@@ -111,9 +111,25 @@ export const setupFireflies: SceneSetup = ({
     hill.position.set(x, -1.9, -7);
     scene.add(hill);
   }
+  // The ground fades from meadow blue into the horizon mist at its far edge.
+  const groundGeometry = track(new three.PlaneGeometry(30, 14, 1, 14));
+  const groundColors: number[] = [];
+  const nearColor = new three.Color(0x27395a);
+  const farColor = new three.Color(0xa6849f);
+  const groundPositions = groundGeometry.getAttribute('position');
+  for (let i = 0; i < groundPositions.count; i++) {
+    // Local y is +7 at the far edge and -7 at the near edge.
+    const far = Math.min(1, Math.max(0, (groundPositions.getY(i) + 1) / 8));
+    const c = nearColor.clone().lerp(farColor, Math.pow(far, 1.5));
+    groundColors.push(c.r, c.g, c.b);
+  }
+  groundGeometry.setAttribute(
+    'color',
+    new three.Float32BufferAttribute(groundColors, 3),
+  );
   const ground = new three.Mesh(
-    track(new three.PlaneGeometry(30, 14)),
-    track(new three.MeshLambertMaterial({ color: 0x27395a })),
+    groundGeometry,
+    track(new three.MeshLambertMaterial({ vertexColors: true })),
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -1.95;
