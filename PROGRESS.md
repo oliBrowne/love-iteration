@@ -2135,3 +2135,9 @@
 - Verified: typecheck, lint, vitest (pieces, gallery), format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px (~3s, ~20s with a tap during the lid lift) and 1100px (~20s) and with reduced motion at 320px: no horizontal overflow, no console errors. The L331 box stays unchecked: a faint edge remains where the ground meets the hills, and there are still few small second-look details (dragonfly, glass reflections of the glow).
 - Next: L331 pass 4 — add a dragonfly or reflection detail, tighten the synced glow, check the tap flare once more, then tick the box if it meets the craft bar.
 - Blockers: none. Today's target was 1 task, so this run did one pass on L331 only.
+
+## 2026-12-25 — L331: Jar of fireflies (pass 4, done)
+- Changed: a teal dragonfly now crosses the dusk behind the jar once each loop, and the glass warms to gold as the fireflies fall into step. The piece now meets the craft bar, so L331 is ticked.
+- Verified: typecheck, lint, vitest (new dragonfly tests), format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px (~8s) and 1100px (~20s) and with reduced motion at 320px: no horizontal overflow, no console errors.
+- Next: L332 — ASCII piece, a night train crossing a moonlit landscape with lit carriage windows.
+- Blockers: none. Today's target was 2 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run, so this run finished L331 only.

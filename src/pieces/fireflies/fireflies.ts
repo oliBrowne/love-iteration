@@ -139,3 +139,21 @@ export function jarWobble(since: number): number {
   if (!(since >= 0)) return 0;
   return Math.exp(-since * 2.4) * Math.sin(since * 14) * 0.05;
 }
+
+/**
+ * A dragonfly that crosses the meadow behind the jar once a loop, hovering and
+ * darting as it goes. `fade` is 0 when it is out of sight and 1 mid-crossing.
+ */
+export function dragonflyPosition(
+  t: number,
+): Pos & { flap: number; fade: number } {
+  const p = clamp01((loopTime(t) - 3) / 11);
+  const e = easeInOut(p);
+  return {
+    x: mix(-4.6, 4.6, e),
+    y: 1.0 + 0.3 * Math.sin(p * 11) + 0.15 * Math.sin(p * 27),
+    z: -2.6,
+    flap: 0.5 + 0.5 * Math.sin(t * 40),
+    fade: p <= 0 || p >= 1 ? 0 : Math.min(1, p * 8, (1 - p) * 8),
+  };
+}

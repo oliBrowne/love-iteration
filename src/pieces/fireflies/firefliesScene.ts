@@ -7,6 +7,7 @@ import {
   JAR_BOTTOM,
   JAR_RADIUS,
   brightness,
+  dragonflyPosition,
   farFirefly,
   fireflyPosition,
   flare,
@@ -219,20 +220,21 @@ export const setupFireflies: SceneSetup = ({
   jar.add(spill);
 
   // Glass: a clear cylinder with a bright rim, a rounded shoulder and a neck.
+  const glassUniforms = { uGlow: { value: 0 } };
   const glassMaterial = track(
     new three.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       side: three.DoubleSide,
-      uniforms: {},
+      uniforms: glassUniforms,
       vertexShader: `varying vec3 vN; varying vec3 vV;
         void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0);
           vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz);
           gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `varying vec3 vN; varying vec3 vV;
+      fragmentShader: `varying vec3 vN; varying vec3 vV; uniform float uGlow;
         void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2);
           vec3 c = mix(vec3(0.8,0.9,1.0), vec3(1.0,0.88,0.7), f);
-          gl_FragColor = vec4(c, 0.03 + f * 0.5); }`,
+          gl_FragColor = vec4(mix(c, vec3(1.0,0.82,0.5), uGlow * 0.5), 0.03 + f * 0.5 + uGlow * 0.07); }`,
     }),
   );
   const profile = [
@@ -387,6 +389,36 @@ export const setupFireflies: SceneSetup = ({
   moth.add(mothBody);
   scene.add(moth);
 
+  // A dragonfly crosses the dusk behind the jar once a loop.
+  const dragonflyMaterial = track(
+    new three.MeshBasicMaterial({
+      color: 0x9fd6d0,
+      side: three.DoubleSide,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    }),
+  );
+  const dragonfly = new three.Group();
+  const dragonflyWings = [-1, 1].flatMap((side) =>
+    [0.04, -0.04].map((dz) => {
+      const wing = new three.Mesh(
+        track(new three.PlaneGeometry(0.2, 0.05)),
+        dragonflyMaterial,
+      );
+      wing.position.set(side * 0.11, 0, dz);
+      dragonfly.add(wing);
+      return { wing, side };
+    }),
+  );
+  const dragonflyBody = new three.Mesh(
+    track(new three.CylinderGeometry(0.012, 0.008, 0.24, 6)),
+    track(new three.MeshBasicMaterial({ color: 0x4fa8a0, transparent: true })),
+  );
+  dragonflyBody.rotation.z = Math.PI / 2;
+  dragonfly.add(dragonflyBody);
+  scene.add(dragonfly);
+
   // A second, fainter glass streak low on the jar.
   const shine2 = new three.Mesh(
     track(new three.PlaneGeometry(0.05, 0.5)),
@@ -448,6 +480,15 @@ export const setupFireflies: SceneSetup = ({
     for (const { wing, side } of wings) {
       wing.rotation.y = side * (0.2 + 1.0 * m.flap);
     }
+    const d = dragonflyPosition(t);
+    dragonfly.position.set(d.x, d.y, d.z);
+    dragonfly.visible = d.fade > 0;
+    dragonflyMaterial.opacity = 0.55 * d.fade;
+    dragonflyBody.material.opacity = d.fade;
+    for (const { wing, side } of dragonflyWings) {
+      wing.rotation.z = side * (0.15 + 0.5 * d.flap);
+    }
+    glassUniforms.uGlow.value = glow;
     for (let i = 0; i < mists.length; i++) {
       const mist = mists[i];
       if (mist) mist.position.x = (i - 3) * 2.6 + Math.sin(t * 0.15 + i) * 0.5;

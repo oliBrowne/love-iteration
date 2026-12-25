@@ -8,6 +8,7 @@ import {
   LOOP,
   brightness,
   farFirefly,
+  dragonflyPosition,
   fireflyPosition,
   flare,
   jarGlow,
@@ -104,5 +105,20 @@ describe('moth and wobble', () => {
     expect(jarWobble(-1)).toBe(0);
     expect(Math.abs(jarWobble(0.1))).toBeGreaterThan(0);
     expect(Math.abs(jarWobble(5))).toBeLessThan(0.001);
+  });
+});
+
+describe('dragonfly', () => {
+  it('is hidden outside its crossing and visible in the middle', () => {
+    expect(dragonflyPosition(1).fade).toBe(0);
+    expect(dragonflyPosition(30).fade).toBe(0);
+    expect(dragonflyPosition(8.5).fade).toBe(1);
+  });
+  it('crosses from left to right and repeats each loop', () => {
+    expect(dragonflyPosition(3.5).x).toBeLessThan(dragonflyPosition(13).x);
+    expect(dragonflyPosition(8.5).x).toBeCloseTo(
+      dragonflyPosition(8.5 + LOOP).x,
+      6,
+    );
   });
 });
