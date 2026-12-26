@@ -6,6 +6,7 @@ import { Lanterns } from '../pieces/lanterns/Lanterns';
 import { Orbit } from '../pieces/orbit/Orbit';
 import { Fireflies } from '../pieces/fireflies/Fireflies';
 import { Lighthouse } from '../pieces/lighthouse/Lighthouse';
+import { NightTrain } from '../pieces/night-train/NightTrain';
 import { PaperBoat } from '../pieces/paper-boat/PaperBoat';
 import { SnowGlobe } from '../pieces/snow-globe/SnowGlobe';
 import { RainWindow } from '../pieces/rain-window/RainWindow';
@@ -115,6 +116,13 @@ export const pieces: readonly Piece[] = [
     medium: 'three',
     caption: 'Small lights blink alone, then, for a moment, together.',
     component: Fireflies,
+  },
+  {
+    id: 'night-train',
+    title: 'Night train',
+    medium: 'ascii',
+    caption: 'A small train crosses the valley with every window lit.',
+    component: NightTrain,
   },
 ];
 
