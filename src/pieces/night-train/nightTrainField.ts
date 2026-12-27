@@ -122,6 +122,11 @@ function slotAt(px: number): Slot {
   return { part: 'car', car, along: local / CAR_LEN, s };
 }
 
+/** Horizontal offset in a window pane for a position across it. */
+function wx0(across: number): number {
+  return across * 0.016;
+}
+
 /** Which window a carriage position is in (or -1) and how far across it, -1 to 1. */
 function windowAt(along: number): { win: number; across: number } {
   for (let w = 0; w < WINDOW_CENTRES.length; w++) {
@@ -232,7 +237,7 @@ function land(base: FieldSample, px: number, py: number): FieldSample {
     const depth = clamp01((py - farTop) / 0.2);
     out = over(
       out,
-      0.28 + 0.06 * ml - 0.06 * depth,
+      0.2 + 0.06 * ml - 0.05 * depth,
       [36 + 30 * ml, 58 + 34 * ml, 108 + 32 * ml],
       1,
     );
@@ -262,8 +267,8 @@ function land(base: FieldSample, px: number, py: number): FieldSample {
     const shade = fbm(px * 25, py * 25, 3, 12);
     out = over(
       out,
-      0.2 + 0.05 * ml + 0.04 * shade,
-      [18 + 14 * ml + 8 * shade, 32 + 18 * ml + 8 * shade, 66 + 22 * ml],
+      0.13 + 0.04 * ml + 0.04 * shade,
+      [10 + 10 * ml + 6 * shade, 22 + 14 * ml + 6 * shade, 52 + 18 * ml],
       1,
     );
     out = glow(
@@ -290,11 +295,11 @@ function land(base: FieldSample, px: number, py: number): FieldSample {
 function water(px: number, py: number): FieldSample {
   const d = py - WATER_Y;
   const near = clamp01(d / 0.2);
-  const warp = 0.8 * fbm(px * 6, py * 16, 3, 9);
+  const warp = 0.4 * fbm(px * 4, py * 10, 3, 9);
   const row = Math.sqrt(Math.max(d, 0)) * 50 - u * TAU * 4 + warp + px * 2;
-  const crest = Math.pow(0.5 + 0.5 * Math.sin(row), 3);
+  const crest = Math.pow(0.5 + 0.5 * Math.sin(row), 5);
   let out: FieldSample = {
-    brightness: 0.24 + 0.06 * ml + 0.22 * crest * (0.4 + 0.6 * ml),
+    brightness: 0.2 + 0.05 * ml + 0.16 * crest * (0.4 + 0.6 * ml),
     r: mix(40, 22, near) + 40 * crest * ml,
     g: mix(78, 46, near) + 52 * crest * ml,
     b: mix(130, 84, near) + 56 * crest * ml,
@@ -337,17 +342,17 @@ function viaduct(base: FieldSample, px: number, py: number): FieldSample {
   const slot = slotAt(px);
   const spill = slot.part === 'car' || slot.part === 'loco' ? go * 0.5 : 0;
   if (py >= RAIL_Y && py < DECK_Y) {
-    const sleepers = (((px / 0.02) % 1) + 1) % 1 < 0.45 && py < RAIL_Y + 0.011;
+    const sleepers = (((px / 0.03) % 1) + 1) % 1 < 0.3 && py < RAIL_Y + 0.011;
     out = over(
       out,
-      0.4 + 0.2 * pale + (sleepers ? 0.1 : 0),
+      0.3 + 0.14 * pale + (sleepers ? 0.06 : 0),
       scaled([130, 128, 156], 0.7 + 0.3 * pale),
       1,
     );
     out = glow(out, spill * Math.exp(-((py - RAIL_Y) / 0.025)), WARM, 0.3);
     // The rail catches the light.
     const rail = clamp01(1 - Math.abs(py - (RAIL_Y + 0.004)) / 0.0035);
-    out = glow(out, rail * (0.55 + 0.3 * ml), [170, 188, 226], 0.45);
+    out = glow(out, rail * (0.3 + 0.2 * ml), [150, 168, 210], 0.22);
   }
   if (py >= DECK_Y && py < WATER_Y + 0.018) {
     const u2 = (((px % SPAN) + SPAN) % SPAN) - SPAN / 2;
@@ -416,14 +421,14 @@ function engine(
   let out = base;
   const lit = 0.8 + 0.2 * ml;
   const shade = 1 - 0.32 * clamp01((py - 0.52) / 0.1);
-  const body: Rgb = scaled([112, 104, 148], shade * lit);
+  const body: Rgb = scaled([150, 140, 196], shade * lit);
   // Boiler, rounded at the nose, with a rose band and a brass band.
   const noseCut = s < 0.014 ? (0.014 - s) / 0.014 : 0;
   if (s >= 0 && s <= 0.14 && py >= 0.56 + noseCut * 0.03 && py <= 0.624) {
     let c: Rgb = body;
     if (s > 0.06 && s < 0.072) c = scaled([196, 88, 112], shade);
     if (s > 0.1 && s < 0.108) c = scaled([220, 174, 98], shade);
-    out = over(out, 0.6 * shade + 0.14, c, 1);
+    out = over(out, 0.78 * shade + 0.2, c, 1);
     // Moonlight along the top of the boiler.
     out = glow(
       out,
@@ -450,8 +455,8 @@ function engine(
     } else if (py >= 0.52 && py < 0.624) {
       out = over(
         out,
-        0.62 * shade + 0.14,
-        scaled([170, 106, 150], shade * lit),
+        0.8 * shade + 0.2,
+        scaled([210, 128, 176], shade * lit),
         1,
       );
       if (s > 0.152 && s < 0.188 && py > 0.545 && py < 0.592) {
@@ -504,7 +509,7 @@ function carriage(
         0.25,
       );
     } else {
-      out = over(out, 0.62 * shade + 0.14, paint, 1);
+      out = over(out, 0.8 * shade + 0.2, scaled(paint, 1.25), 1);
       // A cream stripe below the windows.
       if (py > 0.598 && py < 0.606)
         out = over(out, 0.62, scaled([232, 218, 196], 0.7 + 0.3 * ml), 1);
@@ -523,6 +528,18 @@ function carriage(
       scaled(warm, 0.3 + 0.7 * pane),
       clamp01((1 - Math.abs(across)) / 0.12),
     );
+    // One passenger waves at the valley.
+    if (car === 0 && win === 1) {
+      const wave = Math.sin(u * TAU * 60);
+      const hand = ellipseCover(
+        wx0(across) - 0.014 - 0.004 * wave,
+        py - 0.563 + 0.003 * wave,
+        0.004,
+        0.006,
+        0.6,
+      );
+      out = over(out, 0.2, [60, 34, 42], hand * pane);
+    }
     if (state.person) {
       const wx = across * 0.016;
       const headShape = ellipseCover(wx, py - 0.572, 0.0065, 0.0085, 0.5);
@@ -566,7 +583,7 @@ function headlight(base: FieldSample, px: number, py: number): FieldSample {
   let out = base;
   out = glow(
     out,
-    Math.exp(-(dx * dx + dy * dy) / 0.002) * go,
+    Math.exp(-(dx * dx + dy * dy) / 0.003) * go,
     [255, 240, 200],
     0.6,
   );
@@ -576,7 +593,7 @@ function headlight(base: FieldSample, px: number, py: number): FieldSample {
     const dust = 0.7 + 0.3 * valueNoise(px * 50 + u * 15, py * 50, 4);
     out = glow(
       out,
-      inside * dust * Math.exp(-dx / 0.35) * 0.45 * go,
+      inside * dust * Math.exp(-dx / 0.5) * 0.7 * go,
       [255, 236, 190],
       0.4,
     );
@@ -596,22 +613,40 @@ function smoke(base: FieldSample, px: number, py: number): FieldSample {
     const edge = 0.7 + 0.5 * valueNoise(dx * 90 + puff.age * 6, dy * 90, 8);
     const cover =
       clamp01((1 - Math.hypot(dx, dy) / (puff.radius * edge)) * 2.5) *
-      puff.alpha;
+      Math.min(1, puff.alpha * 1.4);
     if (cover < 0.01) continue;
     const warmth = (1 - puff.age) * 0.5;
     const light = 0.6 + 0.4 * ml;
     out = over(
       out,
-      0.4 + 0.2 * ml - 0.1 * puff.age,
+      0.55 + 0.2 * ml - 0.1 * puff.age,
       [
         mix(120, 190, warmth) * light,
         mix(132, 160, warmth) * light,
         mix(160, 140, warmth) * light,
       ],
-      cover * 0.8,
+      cover * 0.9,
     );
   }
   return out;
+}
+
+/** A signal post at the end of the viaduct with a rose lamp that glows as the train passes. */
+function signal(base: FieldSample, px: number, py: number): FieldSample {
+  const x = 0.62;
+  let out = base;
+  if (Math.abs(px - x) < 0.0025 && py > RAIL_Y - 0.1 && py < RAIL_Y)
+    out = over(out, 0.3, [30, 32, 52], 1);
+  const near = clamp01(1 - Math.abs(head - x) / 0.5);
+  const lamp = 0.35 + 0.65 * near * go;
+  const d2 = (px - x) ** 2 + (py - (RAIL_Y - 0.1)) ** 2;
+  out = over(
+    out,
+    0.4 + 0.5 * lamp,
+    scaled(ROSE, 0.5 + 0.5 * lamp),
+    ellipseCover(px - x, py - (RAIL_Y - 0.1), 0.006, 0.006, 0.5),
+  );
+  return glow(out, Math.exp(-d2 / 0.0004) * lamp * 0.8, ROSE, 0.35);
 }
 
 /** Reeds and cattails along the near bank, swaying, with a few fireflies above them. */
@@ -654,6 +689,7 @@ export const nightTrainField: Field = (x, y, t, aspect) => {
   sample = land(sample, px, py);
   if (py >= WATER_Y) sample = water(px, py);
   sample = viaduct(sample, px, py);
+  sample = signal(sample, px, py);
   sample = trainLayer(sample, px, py);
   sample = smoke(sample, px, py);
   sample = headlight(sample, px, py);
