@@ -2153,3 +2153,9 @@
 - Verified: typecheck, lint, vitest, format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px (~3s, ~14s) and 1100px (~16s) and with reduced motion at 320px: no horizontal overflow, no console errors. The L332 box stays unchecked: the sky is still a flat dark field, the waving hand and signal lamp are small and not closely inspected, there is no whistle steam, and the hills/viaduct could use more tonal range.
 - Next: L332 pass 3 — lift the sky and hill tonal range, add a whistle-steam moment, check the wave and signal up close, then tick the box if it meets the craft bar.
 - Blockers: none. Today's target was 6 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run (a piece spans several runs), so this run did one pass on L332 only.
+
+## 2026-12-28 — L332: Night train (pass 3 of several)
+- Changed: a brass whistle on the boiler now blows once as the moon breaks through, sending four quick white steam puffs that hang behind the engine; the sky has more tonal range (a paler haze band toward the horizon) and the hills are a little lighter so the layers separate.
+- Verified: typecheck, lint, vitest (new whistle test), format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px (~14s) and 1100px (~13s) and with reduced motion at 320px: no horizontal overflow, no console errors. The L332 box stays unchecked: the scene is still sparse and dark overall, and the whistle, wave and signal lamp were not inspected up close.
+- Next: L332 pass 4 — brighten the valley and river further, check the whistle, wave and signal up close, add a second-look detail, then tick the box if it meets the craft bar.
+- Blockers: none. Today's target was 5 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run (a piece spans several runs), so this run did one pass on L332 only.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gridFor, renderField } from '../../ascii/field';
 import {
+  whistlePuff,
   PERIOD,
   PUFFS,
   STILL_TIME,
@@ -49,6 +50,15 @@ describe('night train timeline', () => {
     for (let i = 0; i < PUFFS; i++) seen += puffAt(i, 18).alpha;
     expect(seen).toBeGreaterThan(1);
   });
+  it('blows the whistle once: steam only shortly after the call', () => {
+    expect(whistlePuff(0, 5).alpha).toBe(0);
+    expect(whistlePuff(0, 13.2).alpha).toBeGreaterThan(0.3);
+    expect(whistlePuff(0, 20).alpha).toBe(0);
+    expect(whistlePuff(0, 13.2 + PERIOD).alpha).toBeCloseTo(
+      whistlePuff(0, 13.2).alpha,
+    );
+  });
+
   it('gives windows a mix of lit, dim and rose', () => {
     let rose = 0;
     let dim = 0;

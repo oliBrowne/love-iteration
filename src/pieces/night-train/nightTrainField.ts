@@ -19,6 +19,8 @@ import {
   moonLight,
   puffAt,
   running,
+  whistlePuff,
+  WHISTLE_PUFFS,
   shootingStar,
   windowState,
   wrap,
@@ -64,6 +66,7 @@ function prepare(t: number, aspect: number): void {
   puffs = [];
   if (go > 0.001) {
     for (let i = 0; i < PUFFS; i++) puffs.push(puffAt(i, t));
+    for (let i = 0; i < WHISTLE_PUFFS; i++) puffs.push(whistlePuff(i, t));
   }
 }
 
@@ -160,7 +163,7 @@ function sky(px: number, py: number): FieldSample {
   const h = clamp01((0.62 - py) / 0.62);
   const haze = (1 - h) ** 2.4;
   let out: FieldSample = {
-    brightness: 0.34 + 0.22 * haze + 0.06 * fbm(px * 3, py * 5, 3, 5),
+    brightness: 0.42 + 0.3 * haze + 0.08 * fbm(px * 3, py * 5, 3, 5),
     r: mix(44, 22, h) + 44 * haze,
     g: mix(84, 38, h) + 66 * haze,
     b: mix(150, 84, h) + 50 * haze,
@@ -237,7 +240,7 @@ function land(base: FieldSample, px: number, py: number): FieldSample {
     const depth = clamp01((py - farTop) / 0.2);
     out = over(
       out,
-      0.2 + 0.06 * ml - 0.05 * depth,
+      0.27 + 0.1 * ml - 0.06 * depth,
       [36 + 30 * ml, 58 + 34 * ml, 108 + 32 * ml],
       1,
     );
@@ -267,7 +270,7 @@ function land(base: FieldSample, px: number, py: number): FieldSample {
     const shade = fbm(px * 25, py * 25, 3, 12);
     out = over(
       out,
-      0.13 + 0.04 * ml + 0.04 * shade,
+      0.12 + 0.05 * ml + 0.04 * shade,
       [10 + 10 * ml + 6 * shade, 22 + 14 * ml + 6 * shade, 52 + 18 * ml],
       1,
     );
@@ -471,6 +474,9 @@ function engine(
       }
     }
   }
+  // A little brass whistle on the boiler.
+  if (s > 0.1 && s < 0.108 && py > 0.538 && py <= 0.56)
+    out = over(out, 0.6, scaled([226, 176, 98], 0.6 + 0.4 * ml), 1);
   // Running board, then wheels.
   if (py > 0.618 && py < 0.628 && s > 0 && s < 0.2)
     out = over(out, 0.28, [44, 44, 70], 1);

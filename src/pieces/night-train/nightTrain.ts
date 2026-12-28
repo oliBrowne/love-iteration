@@ -123,6 +123,27 @@ export function puffAt(i: number, t: number): Puff {
   };
 }
 
+/** The engine blows its whistle: a few quick white puffs of steam, once, as the moon breaks through. */
+export const WHISTLE_AT = 12.5;
+export const WHISTLE_PUFFS = 4;
+const WHISTLE_LIFE = 2.2;
+
+export function whistlePuff(i: number, t: number): Puff {
+  const born = WHISTLE_AT + i * 0.28;
+  const age = clamp01((wrap(t) - born) / WHISTLE_LIFE);
+  const live = wrap(t) >= born && age < 1;
+  const jitter = hashUnit(i + 40, 5);
+  // Drawn where the whistle was when the puff was made, so it hangs behind the moving engine.
+  const bornX = headX(born) - 0.105 * ZOOM;
+  return {
+    x: bornX - age * 0.12 + (jitter - 0.5) * 0.02,
+    y: RAIL_Y - 0.09 * ZOOM - age * 0.2,
+    radius: 0.012 + 0.03 * age,
+    alpha: live ? Math.pow(1 - age, 1.2) * clamp01(age / 0.05) : 0,
+    age: Math.min(age, 1),
+  };
+}
+
 function hashUnit(a: number, b: number): number {
   const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
   return v - Math.floor(v);
