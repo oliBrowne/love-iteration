@@ -240,8 +240,8 @@ function land(base: FieldSample, px: number, py: number): FieldSample {
     const depth = clamp01((py - farTop) / 0.2);
     out = over(
       out,
-      0.27 + 0.1 * ml - 0.06 * depth,
-      [36 + 30 * ml, 58 + 34 * ml, 108 + 32 * ml],
+      0.36 + 0.1 * ml - 0.06 * depth,
+      [52 + 34 * ml, 82 + 38 * ml, 130 + 36 * ml],
       1,
     );
     out = glow(
@@ -270,8 +270,8 @@ function land(base: FieldSample, px: number, py: number): FieldSample {
     const shade = fbm(px * 25, py * 25, 3, 12);
     out = over(
       out,
-      0.12 + 0.05 * ml + 0.04 * shade,
-      [10 + 10 * ml + 6 * shade, 22 + 14 * ml + 6 * shade, 52 + 18 * ml],
+      0.2 + 0.06 * ml + 0.04 * shade,
+      [20 + 14 * ml + 8 * shade, 38 + 18 * ml + 8 * shade, 74 + 22 * ml],
       1,
     );
     out = glow(
@@ -302,10 +302,10 @@ function water(px: number, py: number): FieldSample {
   const row = Math.sqrt(Math.max(d, 0)) * 50 - u * TAU * 4 + warp + px * 2;
   const crest = Math.pow(0.5 + 0.5 * Math.sin(row), 5);
   let out: FieldSample = {
-    brightness: 0.2 + 0.05 * ml + 0.16 * crest * (0.4 + 0.6 * ml),
-    r: mix(40, 22, near) + 40 * crest * ml,
-    g: mix(78, 46, near) + 52 * crest * ml,
-    b: mix(130, 84, near) + 56 * crest * ml,
+    brightness: 0.3 + 0.06 * ml + 0.16 * crest * (0.4 + 0.6 * ml),
+    r: mix(54, 30, near) + 40 * crest * ml,
+    g: mix(98, 60, near) + 52 * crest * ml,
+    b: mix(152, 100, near) + 56 * crest * ml,
   };
   // The moon's path, broken into glitter.
   const spread = 0.03 + 0.45 * d;
@@ -655,6 +655,35 @@ function signal(base: FieldSample, px: number, py: number): FieldSample {
   return glow(out, Math.exp(-d2 / 0.0004) * lamp * 0.8, ROSE, 0.35);
 }
 
+/** Two small cottage windows on the far hillside; one lamp brightens as the train passes, as if answering it. */
+function cottage(base: FieldSample, px: number, py: number): FieldSample {
+  let out = base;
+  const windows = [
+    { x: -0.34, y: ridge(-0.34, true) + 0.03, answer: 0 },
+    { x: -0.3, y: ridge(-0.3, true) + 0.036, answer: 1 },
+  ];
+  for (const w of windows) {
+    const near = clamp01(1 - Math.abs(head - w.x) / 0.35) * go;
+    const lamp =
+      0.55 + 0.45 * (w.answer ? near : 0.6 + 0.4 * Math.sin(u * TAU * 3));
+    const dx = px - w.x;
+    const dy = py - w.y;
+    out = over(
+      out,
+      0.5 + 0.4 * lamp,
+      scaled(WARM, 0.5 + 0.5 * lamp),
+      ellipseCover(dx, dy, 0.006, 0.005, 0.4),
+    );
+    out = glow(
+      out,
+      Math.exp(-(dx * dx + dy * dy) / 0.0003) * lamp * 0.6,
+      WARM,
+      0.3,
+    );
+  }
+  return out;
+}
+
 /** Reeds and cattails along the near bank, swaying, with a few fireflies above them. */
 function foreground(base: FieldSample, px: number, py: number): FieldSample {
   let out = base;
@@ -695,6 +724,7 @@ export const nightTrainField: Field = (x, y, t, aspect) => {
   sample = land(sample, px, py);
   if (py >= WATER_Y) sample = water(px, py);
   sample = viaduct(sample, px, py);
+  sample = cottage(sample, px, py);
   sample = signal(sample, px, py);
   sample = trainLayer(sample, px, py);
   sample = smoke(sample, px, py);
@@ -702,9 +732,9 @@ export const nightTrainField: Field = (x, y, t, aspect) => {
   sample = foreground(sample, px, py);
   const vignette = clamp01(1.15 - Math.hypot(x - 0.5, (y - 0.5) * 0.9) * 1.1);
   return {
-    brightness: clamp01(sample.brightness * (0.55 + 0.45 * vignette)),
-    r: sample.r * (0.6 + 0.4 * vignette),
-    g: sample.g * (0.6 + 0.4 * vignette),
-    b: sample.b * (0.6 + 0.4 * vignette),
+    brightness: clamp01(sample.brightness * (0.7 + 0.3 * vignette)),
+    r: sample.r * (0.75 + 0.25 * vignette),
+    g: sample.g * (0.75 + 0.25 * vignette),
+    b: sample.b * (0.75 + 0.25 * vignette),
   };
 };

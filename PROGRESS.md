@@ -2159,3 +2159,9 @@
 - Verified: typecheck, lint, vitest (new whistle test), format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px (~14s) and 1100px (~13s) and with reduced motion at 320px: no horizontal overflow, no console errors. The L332 box stays unchecked: the scene is still sparse and dark overall, and the whistle, wave and signal lamp were not inspected up close.
 - Next: L332 pass 4 — brighten the valley and river further, check the whistle, wave and signal up close, add a second-look detail, then tick the box if it meets the craft bar.
 - Blockers: none. Today's target was 5 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run (a piece spans several runs), so this run did one pass on L332 only.
+
+## 2026-12-29 — L332: Night train (pass 4, done)
+- Changed: the valley is brighter (lighter hills, river and a softer vignette) so the train, viaduct and layers separate clearly, and two small cottage windows glow on the far hillside, one answering as the train passes. The piece now meets the craft bar, so L332 is ticked.
+- Verified: typecheck, lint, vitest (pieces, gallery), format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px (~4s, ~14s), 1100px (~16s) and with reduced motion at 320px: no horizontal overflow, no console errors. The cottage windows sit near the left edge and are not visible at 320px.
+- Next: L333 — three.js cottage with a lit window under falling snow, chimney smoke.
+- Blockers: none. Today's target was 3 tasks; L332 is a multi-pass piece, so this run finished L332 and stopped there, because L333 is a large three.js piece that needs its own run of several passes.
