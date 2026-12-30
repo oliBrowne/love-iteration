@@ -4,6 +4,7 @@ import { Garden } from '../pieces/garden/Garden';
 import { CatLetter } from '../pieces/cat-letter/CatLetter';
 import { Lanterns } from '../pieces/lanterns/Lanterns';
 import { Orbit } from '../pieces/orbit/Orbit';
+import { Cottage } from '../pieces/cottage/Cottage';
 import { Fireflies } from '../pieces/fireflies/Fireflies';
 import { Lighthouse } from '../pieces/lighthouse/Lighthouse';
 import { NightTrain } from '../pieces/night-train/NightTrain';
@@ -123,6 +124,13 @@ export const pieces: readonly Piece[] = [
     medium: 'ascii',
     caption: 'A small train crosses the valley with every window lit.',
     component: NightTrain,
+  },
+  {
+    id: 'cottage',
+    title: 'Cottage',
+    medium: 'three',
+    caption: 'Snow falls, smoke curls, and one window stays lit.',
+    component: Cottage,
   },
 ];
 
