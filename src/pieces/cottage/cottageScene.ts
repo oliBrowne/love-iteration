@@ -2,11 +2,17 @@ import type * as THREE from 'three';
 import { hash2, mix } from '../../ascii/helpers';
 import type { SceneSetup } from '../../three/stage';
 import {
+  DRIFTS,
+  FENCE_POSTS,
   FLAKE_COUNT,
   SMOKE_PUFFS,
+  driftMound,
+  fencePost,
   flakePosition,
+  lanternGlow,
   nightAmount,
   pinePosition,
+  shootingStar,
   smokePuff,
   starAlpha,
   wind,
@@ -236,6 +242,105 @@ export const setupCottage: SceneSetup = ({ three, scene, camera }) => {
   halo.position.set(-0.55, 0.78, 0.9);
   scene.add(halo);
 
+  // Shingle rows: thin darker bands across each roof slope.
+  const shingleMaterial = track(
+    new three.MeshLambertMaterial({ color: 0x57394a }),
+  );
+  const shingleGeometry = track(new three.BoxGeometry(0.05, 0.03, 1.94));
+  for (const side of [-1, 1]) {
+    const slab = new three.Group();
+    slab.position.set(side * 0.62, 1.62, 0);
+    slab.rotation.z = -side * slope;
+    for (let r = 0; r < 4; r++) {
+      const row = new three.Mesh(shingleGeometry, shingleMaterial);
+      row.position.set(-0.55 + r * 0.36, 0.07, 0);
+      slab.add(row);
+    }
+    scene.add(slab);
+  }
+  // Warm clapboard bands on the front wall.
+  const plankMaterial = track(
+    new three.MeshLambertMaterial({ color: 0xb07f66 }),
+  );
+  const plankGeometry = track(new three.BoxGeometry(2.2, 0.025, 0.02));
+  for (let r = 0; r < 5; r++) {
+    const plank = new three.Mesh(plankGeometry, plankMaterial);
+    plank.position.set(0, 0.12 + r * 0.25, 0.81);
+    scene.add(plank);
+  }
+  // Snow drifts banked along the foot of the front wall.
+  const driftGeometry = track(new three.SphereGeometry(1, 14, 8));
+  for (let i = 0; i < DRIFTS; i++) {
+    const d = driftMound(i);
+    const mound = new three.Mesh(driftGeometry, capMaterial);
+    mound.scale.set(d.r * 1.5, d.r * 0.5, d.r);
+    mound.position.set(d.x, 0.02, d.z);
+    scene.add(mound);
+  }
+  // A low fence with snow caps.
+  const postMaterial = track(
+    new three.MeshLambertMaterial({ color: 0x8a6a62 }),
+  );
+  const postGeometry = track(new three.BoxGeometry(0.08, 1, 0.08));
+  const postCapGeometry = track(new three.BoxGeometry(0.12, 0.05, 0.12));
+  for (let i = 0; i < FENCE_POSTS; i++) {
+    const f = fencePost(i);
+    const post = new three.Mesh(postGeometry, postMaterial);
+    post.scale.y = f.h;
+    post.position.set(f.x, f.h / 2, f.z);
+    scene.add(post);
+    const top = new three.Mesh(postCapGeometry, capMaterial);
+    top.position.set(f.x, f.h + 0.025, f.z);
+    scene.add(top);
+  }
+  // Porch lantern beside the door, with its own small glow.
+  const lanternMaterial = track(
+    new three.MeshBasicMaterial({ color: 0xffd58a }),
+  );
+  const lantern = new three.Mesh(
+    track(new three.BoxGeometry(0.1, 0.16, 0.1)),
+    lanternMaterial,
+  );
+  lantern.position.set(0.88, 0.82, 0.88);
+  scene.add(lantern);
+  const lanternHaloMaterial = track(
+    new three.SpriteMaterial({
+      map: soft,
+      color: 0xffc064,
+      transparent: true,
+      opacity: 0.4,
+      depthWrite: false,
+      blending: three.AdditiveBlending,
+    }),
+  );
+  const lanternHalo = new three.Sprite(lanternHaloMaterial);
+  lanternHalo.scale.set(0.9, 0.9, 1);
+  lanternHalo.position.copy(lantern.position);
+  scene.add(lanternHalo);
+  const porch = new three.PointLight(0xffc064, 1, 2.5, 1.6);
+  porch.position.set(0.88, 0.82, 1.05);
+  scene.add(porch);
+
+  // Shooting star: a bright head with a short fading tail of sprites.
+  const tailMaterials: THREE.SpriteMaterial[] = [];
+  const tail: THREE.Sprite[] = [];
+  for (let i = 0; i < 7; i++) {
+    const material = track(
+      new three.SpriteMaterial({
+        map: soft,
+        color: 0xfff6dc,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: three.AdditiveBlending,
+      }),
+    );
+    const sprite = new three.Sprite(material);
+    tailMaterials.push(material);
+    tail.push(sprite);
+    scene.add(sprite);
+  }
+
   // Pines.
   const pineMaterial = track(
     new three.MeshLambertMaterial({ color: 0x2f5a58 }),
@@ -327,9 +432,25 @@ export const setupCottage: SceneSetup = ({ three, scene, camera }) => {
       0.62 + 0.15 * glowAmount,
       0.3 + 0.2 * glowAmount,
     );
-    lamp.intensity = 0.8 + 2 * glowAmount;
-    glowMaterial.opacity = 0.15 + 0.5 * glowAmount;
-    haloMaterial.opacity = 0.08 + 0.3 * glowAmount;
+    lamp.intensity = 0.8 + 1.4 * glowAmount;
+    const lanternAmount = lanternGlow(t);
+    lanternMaterial.color.setRGB(1, 0.75 + 0.1 * lanternAmount, 0.4);
+    lanternHaloMaterial.opacity = 0.15 + 0.4 * lanternAmount;
+    porch.intensity = 0.4 + 1.2 * lanternAmount;
+
+    const star = shootingStar(t);
+    for (let i = 0; i < tail.length; i++) {
+      const sprite = tail[i];
+      const material = tailMaterials[i];
+      if (!sprite || !material) continue;
+      const f = i / tail.length;
+      sprite.position.set(star.x - f * 0.9, star.y + f * 0.5, -7.5);
+      const size = 0.38 * (1 - f * 0.7);
+      sprite.scale.set(size, size, 1);
+      material.opacity = star.alpha * (1 - f) * 0.9;
+    }
+    glowMaterial.opacity = 0.12 + 0.4 * glowAmount;
+    haloMaterial.opacity = 0.05 + 0.2 * glowAmount;
 
     const w = wind(t);
     for (let i = 0; i < FLAKE_COUNT; i++) {

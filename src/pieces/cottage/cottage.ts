@@ -109,3 +109,56 @@ export function pinePosition(i: number): { x: number; z: number; h: number } {
     h: 1.2 + hash2(i, 3, 4) * 0.9 + row * 0.15,
   };
 }
+
+/** When the shooting star crosses the sky, and for how long, inside the loop. */
+export const SHOOT_START = 21;
+export const SHOOT_LENGTH = 2.2;
+
+export interface ShootingStar {
+  /** 0 before and after the streak, otherwise a fade that peaks mid-flight. */
+  alpha: number;
+  x: number;
+  y: number;
+}
+
+/** A single shooting star that streaks across the deep night, once per loop. */
+export function shootingStar(t: number): ShootingStar {
+  const u = (loopTime(t) - SHOOT_START) / SHOOT_LENGTH;
+  if (u <= 0 || u >= 1) return { alpha: 0, x: 0, y: 0 };
+  const e = easeInOut(u);
+  return {
+    alpha: Math.sin(u * Math.PI),
+    x: mix(-3.2, 2.6, e),
+    y: mix(5.4, 3.2, e),
+  };
+}
+
+/** The porch lantern: a small steady glow with a quicker flicker than the window. */
+export function lanternGlow(t: number): number {
+  const base = mix(0.6, 0.95, nightAmount(t));
+  return clamp01(
+    base + 0.07 * Math.sin(t * 9.1) + 0.05 * Math.sin(t * 15.7 + 0.8),
+  );
+}
+
+/** Fence posts along the front, left and right of the path; deterministic. */
+export function fencePost(i: number): { x: number; z: number; h: number } {
+  const side = i % 2 === 0 ? -1 : 1;
+  const k = Math.floor(i / 2);
+  return {
+    x: side * (1.35 + k * 0.42),
+    z: 1.9 - k * 0.06,
+    h: 0.42 + hash2(i, 5, 4) * 0.08,
+  };
+}
+
+/** Snow drifts banked against the walls: position and size of mound `i`. */
+export function driftMound(i: number): { x: number; z: number; r: number } {
+  return {
+    x: -1.7 + i * 0.62 + (hash2(i, 6, 4) - 0.5) * 0.2,
+    z: 0.95 + hash2(i, 7, 4) * 0.2,
+    r: 0.32 + hash2(i, 8, 4) * 0.2,
+  };
+}
+export const DRIFTS = 7;
+export const FENCE_POSTS = 8;

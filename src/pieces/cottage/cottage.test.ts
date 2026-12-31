@@ -12,6 +12,12 @@ import {
   smokePuff,
   starAlpha,
   windowGlow,
+  SHOOT_START,
+  SHOOT_LENGTH,
+  shootingStar,
+  lanternGlow,
+  fencePost,
+  driftMound,
 } from './cottage';
 
 describe('cottage', () => {
@@ -70,5 +76,29 @@ describe('cottage', () => {
     for (let i = 0; i < 8; i++) {
       expect(Math.abs(pinePosition(i).x)).toBeGreaterThan(1.8);
     }
+  });
+
+  it('streaks one shooting star in the deep night only', () => {
+    expect(shootingStar(0).alpha).toBe(0);
+    expect(shootingStar(SHOOT_START - 1).alpha).toBe(0);
+    expect(shootingStar(SHOOT_START + SHOOT_LENGTH / 2).alpha).toBeGreaterThan(
+      0.9,
+    );
+    expect(shootingStar(SHOOT_START + SHOOT_LENGTH + 1).alpha).toBe(0);
+    expect(shootingStar(SHOOT_START + LOOP).alpha).toBeCloseTo(
+      shootingStar(SHOOT_START).alpha,
+      6,
+    );
+  });
+
+  it('keeps the lantern lit and the fence off the path', () => {
+    for (let t = 0; t < LOOP; t += 1.3) {
+      expect(lanternGlow(t)).toBeGreaterThan(0.4);
+      expect(lanternGlow(t)).toBeLessThanOrEqual(1);
+    }
+    for (let i = 0; i < 8; i++) {
+      expect(Math.abs(fencePost(i).x)).toBeGreaterThan(1.2);
+    }
+    expect(driftMound(0).r).toBeGreaterThan(0.3);
   });
 });
