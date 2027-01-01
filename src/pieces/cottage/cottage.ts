@@ -162,3 +162,34 @@ export function driftMound(i: number): { x: number; z: number; r: number } {
 }
 export const DRIFTS = 7;
 export const FENCE_POSTS = 8;
+
+/** The door's x position, so drifts and footprints leave the way in clear. */
+export const DOOR_X = 0.5;
+
+/** Whether drift `i` would bank against the doorway; those are left out. */
+export function driftBlocksDoor(i: number): boolean {
+  return Math.abs(driftMound(i).x - DOOR_X) < 0.8;
+}
+
+export const FOOTPRINTS = 9;
+
+/** Footprints from the gate to the door: alternating feet, slightly off-line. */
+export function footprint(i: number): { x: number; z: number; angle: number } {
+  const u = i / (FOOTPRINTS - 1);
+  const foot = i % 2 === 0 ? -1 : 1;
+  return {
+    x: DOOR_X + Math.sin(u * 2.4) * 0.22 + foot * 0.07,
+    z: mix(3.3, 1.2, u),
+    angle: Math.sin(u * 2.4) * 0.35,
+  };
+}
+
+/** Snow settles over the loop: drifts swell from 0.75 to full as the night deepens. */
+export function snowBuild(t: number): number {
+  return mix(0.75, 1, nightAmount(t));
+}
+
+/** The moon climbs and brightens as the night deepens: 0–1. */
+export function moonAmount(t: number): number {
+  return clamp01((nightAmount(t) - 0.15) / 0.6);
+}

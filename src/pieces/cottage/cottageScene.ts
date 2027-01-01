@@ -3,10 +3,14 @@ import { hash2, mix } from '../../ascii/helpers';
 import type { SceneSetup } from '../../three/stage';
 import {
   DRIFTS,
+  FOOTPRINTS,
   FENCE_POSTS,
   FLAKE_COUNT,
   SMOKE_PUFFS,
+  driftBlocksDoor,
   driftMound,
+  footprint,
+  moonAmount,
   fencePost,
   flakePosition,
   lanternGlow,
@@ -14,6 +18,7 @@ import {
   pinePosition,
   shootingStar,
   smokePuff,
+  snowBuild,
   starAlpha,
   wind,
   windowGlow,
@@ -270,16 +275,65 @@ export const setupCottage: SceneSetup = ({ three, scene, camera }) => {
   }
   // Snow drifts banked along the foot of the front wall.
   const driftGeometry = track(new three.SphereGeometry(1, 14, 8));
+  const mounds: { mound: THREE.Mesh; r: number }[] = [];
   for (let i = 0; i < DRIFTS; i++) {
+    if (driftBlocksDoor(i)) continue;
     const d = driftMound(i);
     const mound = new three.Mesh(driftGeometry, capMaterial);
-    mound.scale.set(d.r * 1.5, d.r * 0.5, d.r);
     mound.position.set(d.x, 0.02, d.z);
+    mounds.push({ mound, r: d.r });
     scene.add(mound);
   }
+  // Footprints leading from the gate to the door.
+  const printMaterial = track(
+    new three.MeshBasicMaterial({
+      color: 0x9fa8cc,
+      transparent: true,
+      opacity: 0.7,
+      depthWrite: false,
+    }),
+  );
+  const printGeometry = track(new three.CircleGeometry(0.07, 10));
+  for (let i = 0; i < FOOTPRINTS; i++) {
+    const f = footprint(i);
+    const print = new three.Mesh(printGeometry, printMaterial);
+    print.rotation.x = -Math.PI / 2;
+    print.rotation.z = f.angle;
+    print.scale.set(0.8, 1.6, 1);
+    print.position.set(f.x, 0.03, f.z);
+    scene.add(print);
+  }
+  // The moon: a pale disc with a soft halo, behind the roofline.
+  const moonMaterial = track(
+    new three.SpriteMaterial({
+      map: soft,
+      color: 0xf4f1e2,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    }),
+  );
+  const moonDisc = new three.Sprite(moonMaterial);
+  moonDisc.scale.set(1.1, 1.1, 1);
+  moonDisc.position.set(-3.4, 4.6, -7.6);
+  scene.add(moonDisc);
+  const moonHaloMaterial = track(
+    new three.SpriteMaterial({
+      map: soft,
+      color: 0xbcc8ff,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: three.AdditiveBlending,
+    }),
+  );
+  const moonHalo = new three.Sprite(moonHaloMaterial);
+  moonHalo.scale.set(4.2, 4.2, 1);
+  moonHalo.position.set(-3.4, 4.6, -7.7);
+  scene.add(moonHalo);
   // A low fence with snow caps.
   const postMaterial = track(
-    new three.MeshLambertMaterial({ color: 0x8a6a62 }),
+    new three.MeshLambertMaterial({ color: 0xd2b9ae }),
   );
   const postGeometry = track(new three.BoxGeometry(0.08, 1, 0.08));
   const postCapGeometry = track(new three.BoxGeometry(0.12, 0.05, 0.12));
@@ -292,6 +346,23 @@ export const setupCottage: SceneSetup = ({ three, scene, camera }) => {
     const top = new three.Mesh(postCapGeometry, capMaterial);
     top.position.set(f.x, f.h + 0.025, f.z);
     scene.add(top);
+  }
+  // Two rails join the posts on each side of the gate.
+  const railGeometry = track(new three.BoxGeometry(1, 0.04, 0.04));
+  for (let i = 2; i < FENCE_POSTS; i++) {
+    const a = fencePost(i - 2);
+    const b = fencePost(i);
+    for (const height of [0.6, 0.85]) {
+      const rail = new three.Mesh(railGeometry, postMaterial);
+      rail.scale.x = Math.hypot(b.x - a.x, b.z - a.z);
+      rail.position.set(
+        (a.x + b.x) / 2,
+        Math.min(a.h, b.h) * height,
+        (a.z + b.z) / 2,
+      );
+      rail.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
+      scene.add(rail);
+    }
   }
   // Porch lantern beside the door, with its own small glow.
   const lanternMaterial = track(
@@ -437,6 +508,13 @@ export const setupCottage: SceneSetup = ({ three, scene, camera }) => {
     lanternMaterial.color.setRGB(1, 0.75 + 0.1 * lanternAmount, 0.4);
     lanternHaloMaterial.opacity = 0.15 + 0.4 * lanternAmount;
     porch.intensity = 0.4 + 1.2 * lanternAmount;
+
+    const moonLevel = moonAmount(t);
+    moonMaterial.opacity = moonLevel;
+    moonHaloMaterial.opacity = 0.55 * moonLevel;
+    const build = snowBuild(t);
+    for (const { mound, r } of mounds)
+      mound.scale.set(r * 1.5, r * 0.5 * build, r);
 
     const star = shootingStar(t);
     for (let i = 0; i < tail.length; i++) {

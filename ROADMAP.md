@@ -374,7 +374,7 @@ The remaining sync and release tasks were dropped on 2026-11-13 when the project
 - [x] L330 ASCII piece: Lighthouse — Done when a beam sweeps over waves and lights a far-off boat as it passes.
 - [x] L331 three.js piece: Jar of fireflies — Done when fireflies drift and pulse inside a glass jar with a warm glow.
 - [x] L332 ASCII piece: Night train — Done when a train crosses a moonlit landscape with lit carriage windows.
-- [ ] L333 three.js piece: Cottage with a lit window — Done when a small cottage sits under falling snow with chimney smoke and a warm window.
+- [x] L333 three.js piece: Cottage with a lit window — Done when a small cottage sits under falling snow with chimney smoke and a warm window.
 - [ ] L334 ASCII piece: Moon phases — Done when the moon moves through its phases over a quiet horizon.
 - [ ] L335 three.js piece: Moon and tide — Done when a low moon pulls a shimmering tide in and out.
 - [ ] L336 ASCII piece: First snow — Done when snow settles on a bench and a lamp post and slowly builds up.

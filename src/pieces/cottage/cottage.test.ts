@@ -18,6 +18,12 @@ import {
   lanternGlow,
   fencePost,
   driftMound,
+  driftBlocksDoor,
+  footprint,
+  FOOTPRINTS,
+  DOOR_X,
+  snowBuild,
+  moonAmount,
 } from './cottage';
 
 describe('cottage', () => {
@@ -100,5 +106,26 @@ describe('cottage', () => {
       expect(Math.abs(fencePost(i).x)).toBeGreaterThan(1.2);
     }
     expect(driftMound(0).r).toBeGreaterThan(0.3);
+  });
+
+  it('keeps the doorway clear and leads footprints to it', () => {
+    for (let i = 0; i < 7; i++) {
+      if (!driftBlocksDoor(i)) {
+        expect(Math.abs(driftMound(i).x - DOOR_X)).toBeGreaterThanOrEqual(0.8);
+      }
+    }
+    expect(Array.from({ length: 7 }, (_, i) => driftBlocksDoor(i))).toContain(
+      true,
+    );
+    const last = footprint(FOOTPRINTS - 1);
+    expect(Math.abs(last.x - DOOR_X)).toBeLessThan(0.4);
+    expect(last.z).toBeLessThan(footprint(0).z);
+  });
+
+  it('builds snow and raises the moon as night deepens, then resets', () => {
+    expect(snowBuild(LOOP / 2)).toBeGreaterThan(snowBuild(0));
+    expect(snowBuild(LOOP)).toBeCloseTo(snowBuild(0), 6);
+    expect(moonAmount(0)).toBe(0);
+    expect(moonAmount(LOOP / 2)).toBeGreaterThan(0.9);
   });
 });

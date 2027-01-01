@@ -2177,3 +2177,9 @@
 - Verified: typecheck, lint, vitest (new shooting-star, lantern, fence and drift tests), format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px (~4s, ~22s), 1100px (~9s) and with reduced motion at 320px: no horizontal overflow, no console errors. The L333 box stays unchecked: no moon, no footprints to the door, the fence reads dark and a drift partly covers the door, and snow does not yet settle on the ground over the loop.
 - Next: L333 pass 3 — add a moon with a soft halo, footprints leading to the door, lighter fence, move the drift off the door, gentle snow build-up, then tick the box if it meets the craft bar.
 - Blockers: none. Today's target was 4 tasks, but CLAUDE.md and docs/DAILY-RUN.md say one task per run (a piece spans several runs), so this run did one pass on L333 only.
+
+## 2027-01-01 — L333: Cottage with a lit window (pass 3, done)
+- Changed: a moon with a soft halo rises as the night deepens, footprints lead from the gate to the door, the doorway is clear of drifts, the drifts swell as snow settles over the loop, and the fence is lighter with rails between the posts. The piece now meets the craft bar, so L333 is ticked.
+- Verified: typecheck, lint, vitest (new doorway, footprint, snow-build and moon tests), format:check, build, roadmap check/tests. Looked at the real build in Chromium at 320px (~22s) and 1100px (~20s): no horizontal overflow, no console errors. Reduced-motion still frame not re-inspected this pass (no change to that path).
+- Next: see `node scripts/roadmap.mjs next` for the following task.
+- Blockers: none. Today's target was 3 tasks; L333 is a multi-pass piece and the next one needs its own run, so this run finished L333 only (per CLAUDE.md and docs/DAILY-RUN.md).
